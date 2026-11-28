@@ -161,6 +161,8 @@ Persistent memory goes to `~/.claude/memory/`, which also lives in that reposito
 
 ## Memory
 
+Before finishing, check: did any command or test fail? Did the user correct you? If yes, save one lesson about the mistake and the fix.
+
 Before you start, call memory_recall with the task, category="CATEGORY" and skill="SKILL_NAME".
 When you learn something reusable while using this skill, call memory_save with category="CATEGORY" and skill="SKILL_NAME".
 After using a recalled lesson, call memory_feedback to say whether it helped.

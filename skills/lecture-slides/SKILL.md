@@ -150,3 +150,11 @@ The agent writes content only; the renderer adds every tag, class, and link. Kee
 - [ ] The three state files describe this course, with no leftover `<...>` placeholder.
 - [ ] Everything was written under `~/repo/minhh-nguyen.github.io/ws26-27/<course>/`; nothing in
       the skill folder.
+
+## Memory
+
+Before finishing, check: did any command or test fail? Did the user correct you? If yes, save one lesson about the mistake and the fix.
+
+Before you start, call memory_recall with the task, category="CATEGORY" and skill="SKILL_NAME".
+When you learn something reusable while using this skill, call memory_save with category="CATEGORY" and skill="SKILL_NAME".
+After using a recalled lesson, call memory_feedback to say whether it helped.
