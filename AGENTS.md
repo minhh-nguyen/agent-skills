@@ -1,7 +1,5 @@
 # Agent Instructions
 
-These rules apply to every AI agent working in this knowledge base.
-
 ## 1. General Behavior
 
 - Read `AGENTS.md` and `README.md` before modifying the knowledge base.
