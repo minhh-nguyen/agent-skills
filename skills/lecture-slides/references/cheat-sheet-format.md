@@ -6,7 +6,7 @@ deck, not a copy of the lesson: no quizzes, no win box, no recall drill.
 ## File and links
 
 - File: `cheat-sheets/lNN-<kebab-slug>.html`, where `NN` is the lecture number.
-- Same stylesheet: `../assets/style.css`. No JavaScript.
+- Same stylesheet: `../assets/style.css`. No JavaScript beyond the tiny inline theme-init `<script>` `render.py` injects into every page's `<head>` (so a visitor's light/dark choice stays consistent across pages); never add any other script by hand.
 - Links back to the lesson: `../lessons/NNNN-<slug>.html`.
 - The lesson links here from its breadcrumb and from "Read next".
 

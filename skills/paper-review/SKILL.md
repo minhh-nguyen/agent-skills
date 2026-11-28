@@ -315,3 +315,9 @@ Persistent memory goes to `~/agent-knowledge-base/memory/`, which also lives in 
   `lineage`, `review`, `summary`, `ideas`, `notes`. Never overwrite an existing report: add `-2`, `-3`.
 - An output path given explicitly by the user wins.
 - An answer given only in the chat needs no file.
+
+## Memory
+
+Before you start, call memory_recall with the task, category="CATEGORY" and skill="SKILL_NAME".
+When you learn something reusable while using this skill, call memory_save with category="CATEGORY" and skill="SKILL_NAME".
+After using a recalled lesson, call memory_feedback to say whether it helped.

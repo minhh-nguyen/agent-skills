@@ -106,3 +106,9 @@ back to the loop.
   resume
 - "resume from:" — followed by a saved state block; restore it and continue where it
   left off
+
+## Memory
+
+Before you start, call memory_recall with the task, category="CATEGORY" and skill="SKILL_NAME".
+When you learn something reusable while using this skill, call memory_save with category="CATEGORY" and skill="SKILL_NAME".
+After using a recalled lesson, call memory_feedback to say whether it helped.

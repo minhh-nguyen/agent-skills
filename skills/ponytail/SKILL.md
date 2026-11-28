@@ -45,3 +45,9 @@ Never cut: validation at trust boundaries, error handling that prevents data los
 | **lite**  | Build what was asked. Name the smaller option in one line and let the user pick.             |
 | **full**  | The rules above. Default.                                                                    |
 | **ultra** | Also question the request: before building, push back on any part the need does not justify. |
+
+## Memory
+
+Before you start, call memory_recall with the task, category="CATEGORY" and skill="SKILL_NAME".
+When you learn something reusable while using this skill, call memory_save with category="CATEGORY" and skill="SKILL_NAME".
+After using a recalled lesson, call memory_feedback to say whether it helped.s

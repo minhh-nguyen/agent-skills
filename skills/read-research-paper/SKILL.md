@@ -324,3 +324,9 @@ This skill complements but does not require the other two:
 - `get-research-paper` → **find** papers
 - `research-paper` → **write** papers
 - `read-research-paper` → **read** papers (this one)
+
+## Memory
+
+Before you start, call memory_recall with the task, category="CATEGORY" and skill="SKILL_NAME".
+When you learn something reusable while using this skill, call memory_save with category="CATEGORY" and skill="SKILL_NAME".
+After using a recalled lesson, call memory_feedback to say whether it helped.

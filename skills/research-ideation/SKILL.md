@@ -356,3 +356,9 @@ Persistent memory goes to `~/.claude/memory/`, which also lives in that reposito
 - The direction summary and the proposal follow the same rule: `direction-summary-<topic>-<date>.md`
   and `research-proposal-<topic>-<date>.md`. Pass their exact paths to `[role: research.memory]`
   and to every handoff, so no later cycle overwrites or misreads them.
+
+## Memory
+
+Before you start, call memory_recall with the task, category="CATEGORY" and skill="SKILL_NAME".
+When you learn something reusable while using this skill, call memory_save with category="CATEGORY" and skill="SKILL_NAME".
+After using a recalled lesson, call memory_feedback to say whether it helped.

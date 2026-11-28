@@ -316,3 +316,9 @@ Persistent memory goes to `~/.claude/memory/`, which also lives in that reposito
 - An answer given only in the chat needs no file.
 - Figures: with no directory given, write each run's bundle (`plot.py`, `plot.png`, `figure-spec.md`,
   `audit.md`, `final-status.md`) to `~/.claude/research-report/figures/<figure-name>/`.
+
+## Memory
+
+Before you start, call memory_recall with the task, category="CATEGORY" and skill="SKILL_NAME".
+When you learn something reusable while using this skill, call memory_save with category="CATEGORY" and skill="SKILL_NAME".
+After using a recalled lesson, call memory_feedback to say whether it helped.

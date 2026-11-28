@@ -406,8 +406,19 @@ def render(src: Path) -> tuple[str, Path, Renderer]:
         page_title, tail, script = f"L{lec} {meta['title']} · cheat sheet", "", ""
         out_path = course_dir / "cheat-sheets" / f"{src.stem}.html"
 
+    theme_init_script = (
+        "<script>\n(function () {\n    try {\n"
+        '        var t = localStorage.getItem("theme");\n'
+        '        if (t !== "light" && t !== "dark") {\n'
+        '            t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";\n'
+        "        }\n"
+        '        document.documentElement.setAttribute("data-theme", t);\n'
+        "    } catch (e) {}\n})();\n</script>\n"
+    )
     page = (
-        '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        '<!doctype html>\n<html lang="en">\n<head>\n'
+        f"{theme_init_script}"
+        '<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         f"<title>{re.sub(r'<[^>]+>', '', page_title)}</title>\n"
         '<link rel="stylesheet" href="../assets/style.css">\n</head>\n<body>\n<main>\n'
@@ -419,8 +430,14 @@ def render(src: Path) -> tuple[str, Path, Renderer]:
 def check(r: Renderer, kind: str, page: str) -> list[str]:
     """Return violations of the counts in SKILL.md / quiz-format.md; empty means OK."""
     if kind != "lesson":
+        # The theme-init <script> is injected into every page (lesson and
+        # cheat) and is not the "no script in a cheat sheet" this guards
+        # against; only flag any OTHER script.
+        extra_scripts = page.count("<script") - 1
         return (
-            [] if "<script" not in page else ["cheat sheet must not contain a script"]
+            []
+            if extra_scripts <= 0
+            else ["cheat sheet must not contain a script"]
         )
     c, problems = r.counts, []
     want = {"tf": (8, 10), "whatis": (8, 8), "calc": (5, 5), "exam": (4, 4)}

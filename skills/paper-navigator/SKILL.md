@@ -158,3 +158,9 @@ Persistent memory goes to `~/.claude/memory/`, which also lives in that reposito
 - An answer given only in the chat needs no file.
 - Scratch data such as `~/.claude/research-report/.work/paper-navigator/<run-id>/pool.jsonl` is working state, not a report, and
   stays where the workflow puts it. Reading notes and paper cards saved to a file go to `~/.claude/research-report/`.
+
+## Memory
+
+Before you start, call memory_recall with the task, category="CATEGORY" and skill="SKILL_NAME".
+When you learn something reusable while using this skill, call memory_save with category="CATEGORY" and skill="SKILL_NAME".
+After using a recalled lesson, call memory_feedback to say whether it helped.

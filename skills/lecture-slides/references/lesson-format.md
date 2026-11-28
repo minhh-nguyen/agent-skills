@@ -62,6 +62,7 @@ matters:
 <!doctype html>
 <html lang="en">
 <head>
+<script><!-- theme-init, render.py injects this verbatim on every page --></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NNNN · <title></title>

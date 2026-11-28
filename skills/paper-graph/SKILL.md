@@ -399,3 +399,9 @@ Persistent memory goes to `~/.claude/memory/`, which also lives in that reposito
 - An answer given only in the chat needs no file.
 - The final report defaults to `~/.claude/research-report/lineage-<topic>-<YYYY-MM-DD>.md`; do not ask for an
   output path. Its scratch directory is `~/.claude/research-report/.work/paper-graph/<basename>/`.
+
+## Memory
+
+Before you start, call memory_recall with the task, category="CATEGORY" and skill="SKILL_NAME".
+When you learn something reusable while using this skill, call memory_save with category="CATEGORY" and skill="SKILL_NAME".
+After using a recalled lesson, call memory_feedback to say whether it helped.

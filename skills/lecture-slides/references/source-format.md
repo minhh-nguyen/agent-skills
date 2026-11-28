@@ -96,5 +96,5 @@ Why: Seek is 1–20 ms; transfer of 4 KB is ~0.1 ms [[p.21]].
 
 Counts from `SKILL.md`: 10–16 keywords, at least 10 MCQs, 8–10 True/False, 8 What-is,
 5 calculations, 4 written questions; MCQ answers not all in one position; a citation on every
-keyword; no script in a cheat sheet. It does not check content quality, page numbers, or coverage —
+keyword; no script in a cheat sheet beyond the theme-init one `render.py` always injects. It does not check content quality, page numbers, or coverage —
 those stay in the finish checklist.
