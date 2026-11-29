@@ -30,7 +30,9 @@ THEME_SCRIPT = (
     '        document.documentElement.setAttribute("data-theme", t);\n'
     "    } catch (e) {}\n})();\n</script>\n"
 )
-THEME_JS = '<script src="/assets/theme.js" defer></script>\n'
+THEME_JS = '<script src="/assets/theme.js?v=2" defer></script>\n'
+ICON = '<link rel="icon" href="/assets/favicon.ico">\n'
+ICON_RE = re.compile(r'[ \t]*<link[^>]+rel="icon"[^>]*>\n?')
 OLD_CSS = re.compile(r'[ \t]*<link[^>]+href="(?:[^"]*/)?(?:course|components|style)\.css[^"]*"[^>]*>\n?')
 OLD_JS = re.compile(r'[ \t]*<script[^>]+src="(?:[^"]*/)?(?:course|bq|quiz)\.js[^"]*"[^>]*></script>\n?')
 THEME_JS_RE = re.compile(r'[ \t]*<script[^>]+src="/assets/theme\.js"[^>]*></script>\n?')
@@ -66,6 +68,9 @@ def apply_chrome(page: str, chrome: str, url_path: str, style_href: str) -> str:
         page = f"<head>\n</head>\n{page}"
     if 'localStorage.getItem("theme")' not in page:
         page = re.sub(r"<head[^>]*>\n?", lambda m: m.group(0).rstrip("\n") + "\n" + THEME_SCRIPT, page, count=1)
+
+    page = ICON_RE.sub("", page)
+    page = re.sub(r"<head[^>]*>\n?", lambda m: m.group(0).rstrip("\n") + "\n" + ICON, page, count=1)
 
     # drop and re-add as one block so a second run lands in the same order; the block goes
     # before any page-local <style>, so the page can still override the stylesheet
