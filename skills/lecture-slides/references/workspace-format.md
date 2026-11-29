@@ -5,34 +5,36 @@ The skill folder holds only the method: `SKILL.md`, `scripts/`, `references/`, `
 live in the user's public course-site repo, one folder per course:
 
 ```
-~/repo/minhh-nguyen.github.io/ws26-27/<course>/
-├── index.html               # course hub: lesson grid, links to MISSION/NOTES/RESOURCES
-├── MISSION.md                # live state, filled per course
-├── NOTES.md                  # live state, append-only
-├── RESOURCES.md               # live state, filled per course
-├── assets/                   # course.css, components.css (site chrome) + this skill's
-│                              #   quiz.js, style.css (owned copies, not symlinks — see below)
-├── src/                      # NNNN-<slug>.md, lNN-<slug>.md: what the agent writes
-├── lessons/                  # NNNN-<slug>.html, rendered from src/
-├── reference/                # lNN-<slug>.html, rendered from src/ (the cheat sheets)
-└── cheat-sheets -> reference # alias so scripts/render.py's hardcoded output path still works
+~/repo/minhh-nguyen.github.io/
+├── template/header.html          # header + footer of every course page (one place to add a course)
+├── src/ws26-27/<course>/         # NNNN-<slug>.md, lNN-<slug>.md: what the agent writes
+└── ws26-27/<course>/
+    ├── index.html                # course name and lists of pages, nothing else
+    ├── MISSION.md  NOTES.md  RESOURCES.md   # live state
+    ├── assets/                   # style.css, quiz.js: copies of the skill's, identical everywhere
+    ├── lessons/                  # rendered
+    ├── reference/                # rendered cheat sheets
+    └── cheat-sheets -> reference
 
 <skill>/
 ├── SKILL.md
-├── scripts/render.py        # source → lesson / cheat-sheet HTML
-├── template/                 # new-course.sh + skeleton/, scaffolds a new course folder above
-├── assets/                   # style.css, quiz.js: copied (not symlinked) into each new course
-├── examples/fomo/            # one reference lesson and cheat sheet (read-only)
-└── references/               # format documentation
+├── scripts/render.py             # source → lesson / cheat-sheet HTML
+├── scripts/chrome.py             # shared theme, stylesheet, header, footer for any page
+├── scripts/test_render.py        # self-check
+├── assets/                       # style.css, quiz.js, templates/
+├── template/                     # new-course.sh + skeleton/
+├── examples/fomo/                # one reference lesson and cheat sheet (read-only)
+└── references/                   # format documentation
 ```
 
 Rules:
 
 - Never write state or generated material into the skill folder.
 - `<course>` is the short course code used by the lecture folders (`fomo`, `pmpp`, …), lowercase.
-- `assets/quiz.js` and `assets/style.css` are **owned copies**, not symlinks: a course may adapt
-  its stylesheet (FOMO widened `main` and wired the site's light/dark toggle). Re-copy from the
-  skill only when you want to reset a course back to the shared default.
+- `assets/quiz.js` and `assets/style.css` are copies, not symlinks. Change them in the skill, then
+  copy to every course so the courses stay in step.
+- After editing `template/header.html`, run from the site repo:
+  `uv run <skill>/scripts/chrome.py $(find ws26-27 -mindepth 2 -name '*.html' -not -path '*-graph/*')`
 - Lessons with a mind map load the pinned Mermaid bundle from jsDelivr (added by `render.py`); no
   Mermaid file is copied into the course.
 - One deck per lesson, one cheat sheet per deck.
@@ -42,21 +44,10 @@ Rules:
 ## New course
 
 Run `template/new-course.sh <slug> "<Course Title>" "<Badge Label>" ["<lede>"]` (see
-[`../template/AGENTS.md`](../template/AGENTS.md)). It creates
-`~/repo/minhh-nguyen.github.io/ws26-27/<slug>/` from `template/skeleton/`, adds `src/`, the
-`cheat-sheets -> reference` alias, and copies in `assets/quiz.js`/`assets/style.css`. It refuses
-to run if the course-site repo is missing or the destination already exists — never fall back
-to another location, and never overwrite an existing course folder.
-
-Three manual steps the script prints afterward — plain static HTML edits, since the site has no
-shared nav script (do them before the course is reachable from the rest of the site):
-
-1. In the new course's own `<header>`, list the other current courses too.
-2. In every _existing_ course's `<header>`, plus `index.html`/`blog/index.html`/
-   `ws26-27/index.html`, add an `<a href="/ws26-27/<slug>/">` link for the new one.
-3. Add a `.card` link to the new course inside the site repo's `ws26-27/index.html`'s `.grid`.
-
-Then run the setup interview in `SKILL.md` and fill `MISSION.md`/`NOTES.md`/`RESOURCES.md`.
+[`../template/AGENTS.md`](../template/AGENTS.md)). It creates the course folder and
+`src/ws26-27/<slug>/`, copies the assets, and applies the shared chrome. It refuses to run if the
+course-site repo is missing or the destination already exists. Then do the steps it prints, run the
+setup interview in `SKILL.md`, and fill `MISSION.md`/`NOTES.md`/`RESOURCES.md`.
 
 ## MISSION.md
 
@@ -148,7 +139,7 @@ course folder without asking.
 
 ## Output naming
 
-- Lesson: `src/NNNN-<slug>.md` → `lessons/NNNN-<slug>.html`, numbered continuously within the course.
-- Cheat sheet: `src/lNN-<slug>.md` → `cheat-sheets/lNN-<slug>.html` (physically `reference/`),
+- Lesson: `src/ws26-27/<course>/NNNN-<slug>.md` → `lessons/NNNN-<slug>.html`, numbered continuously within the course.
+- Cheat sheet: `src/ws26-27/<course>/lNN-<slug>.md` → `cheat-sheets/lNN-<slug>.html` (physically `reference/`),
   where `NN` is the lecture number.
 - Do not reuse a number after a lesson is written; if the deck splits, use the next two numbers.

@@ -4,12 +4,13 @@ Append-only log of **the builder's own mistakes**, written by `[role: code.build
 start of every task so the same mistake is not repeated.
 
 This file lives only in the knowledge-base repository and is reached as
-`~/.claude/memory/vibe-coder-mistakes.md` from any project.
+`~/.agents/AGENTS.md` from any project.
 
 ## Entry format
 
 ```markdown
 ## <language> / <title stating the lesson>
+
 - **Mistake:** what was done wrong, in one sentence.
 - **Correct:** what to do instead.
 - **Caught by:** user | build | test | linter.

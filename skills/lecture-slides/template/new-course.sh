@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # new-course.sh — scaffold a new course folder under the course-site repo's ws26-27/<slug>/,
-# wired for this skill's render.py pipeline: a src/ for Markdown sources, an owned copy of
-# assets/quiz.js + assets/style.css (not a symlink — courses diverge, e.g. FOMO's palette),
-# and cheat-sheets/ as an alias for the skeleton's reference/ folder.
+# wired for this skill's render.py pipeline: sources in <site>/src/ws26-27/<slug>/, an owned
+# copy of assets/quiz.js + assets/style.css, cheat-sheets/ as an alias for reference/, and the
+# shared header from <site>/template/header.html.
 #
 # Usage:
 #   template/new-course.sh <slug> "<Course Title>" "<Badge Label>" ["<one-line lede>"]
@@ -48,7 +48,7 @@ if [ -e "$DEST_DIR" ]; then
 fi
 
 cp -R "$TEMPLATE_DIR" "$DEST_DIR"
-mkdir -p "$DEST_DIR/src"
+mkdir -p "$SITE_REPO/src/ws26-27/$SLUG" "$DEST_DIR/assets"
 cp "$SKILL_DIR/assets/quiz.js" "$SKILL_DIR/assets/style.css" "$DEST_DIR/assets/"
 ln -s reference "$DEST_DIR/cheat-sheets"
 
@@ -60,19 +60,23 @@ sed -i '' \
     -e "s/{{COURSE_LEDE}}/$LEDE/g" \
     "$DEST_DIR/index.html"
 
+CHROME="$SKILL_DIR/scripts/chrome.py"
+uv run -q "$CHROME" "$DEST_DIR/index.html"
+
 echo "Created $DEST_DIR"
 echo
-echo "Three manual steps left (the header/footer nav is plain static HTML,"
-echo "same as every other page on the site — no shared script to update):"
+echo "Sources for this course go in $SITE_REPO/src/ws26-27/$SLUG/."
 echo
-echo "1. In $DEST_DIR/index.html's <header>, list the other courses too"
-echo "   (copy their <a> links from any existing ws26-27/<course>/index.html)."
+echo "Three manual steps left:"
 echo
-echo "2. In each EXISTING course's <header> ($SITE_REPO/ws26-27/{fomo,hcsd,pmpp,chinese}/index.html)"
-echo "   and in index.html/blog/index.html/ws26-27/index.html, add:"
-echo "     <a href=\"/ws26-27/$SLUG/\">$LABEL</a>"
+echo "1. Add <a href=\"/ws26-27/$SLUG/\">$LABEL</a> to $SITE_REPO/template/header.html,"
+echo "   then update every course page (run from $SITE_REPO):"
+echo "     uv run $CHROME \$(find ws26-27 -mindepth 2 -name '*.html' -not -path '*-graph/*')"
 echo
-echo "3. In $SITE_REPO/ws26-27/index.html, add a card inside <div class=\"grid\">:"
+echo "2. Add the same link by hand to index.html, blog/index.html and ws26-27/index.html"
+echo "   (they keep their own stylesheet)."
+echo
+echo "3. In ws26-27/index.html, add a card inside <div class=\"grid\">:"
 cat <<EOF
 
     <a class="card" href="/ws26-27/$SLUG/">

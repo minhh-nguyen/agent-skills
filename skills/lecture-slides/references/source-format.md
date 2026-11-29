@@ -1,100 +1,69 @@
 # Source Format
 
-The agent writes a compact source file; `scripts/render.py` turns it into the exact HTML that
-[`lesson-format.md`](lesson-format.md), [`quiz-format.md`](quiz-format.md), and
-[`cheat-sheet-format.md`](cheat-sheet-format.md) specify. Those files stay the contract for
-content and counts; this file is only the syntax. Never write lesson or cheat-sheet HTML by hand.
-
-## Files
-
-```
-~/repo/minhh-nguyen.github.io/ws26-27/<course>/src/NNNN-<slug>.md   → lessons/NNNN-<slug>.html
-~/repo/minhh-nguyen.github.io/ws26-27/<course>/src/lNN-<slug>.md    → cheat-sheets/lNN-<slug>.html
-```
-
-Render (uv installs the `markdown` dependency on first run):
+The only format reference needed to write a lesson. The script owns all HTML: never write, patch or
+re-read it.
 
 ```sh
-uv run ~/.claude/skills/lecture-slides/scripts/render.py \
-  ~/repo/minhh-nguyen.github.io/ws26-27/<course>/src/NNNN-<slug>.md
+uv run ~/.claude/skills/lecture-slides/scripts/render.py new <course> <lecture> <slug> "<Topic>"
+uv run ~/.claude/skills/lecture-slides/scripts/render.py <the lesson source it printed>
 ```
 
-Exit `0` = written and all counts pass; `1` = written but `check:` lines list count violations to
-fix in the source; `2` = `error:` in the source, nothing written. `--check` validates without
-writing. To change a lesson later, edit the source and re-render; never patch the HTML.
+`new` writes both sources with the front matter and every section in place: fill in the placeholders.
+The second command renders the lesson and its cheat sheet and adds the row to the course index.
+Exit `0` = done; `1` = written, fix the `check:` lines and run again; `2` = `error:`, nothing written.
 
-## Front matter
+## Front matter to fill
 
-```yaml
----
-kind: lesson # lesson | cheat
-course: FOMO # short name in the breadcrumb
-lecture: 01
-topic: Storage
-deck: Storage # citation label: [[p.6]] → "Storage p.6" (default "Deck")
-lesson: 0001 # lesson only; default: first 4 chars of the file name
-title: Storage, in 16 keywords # lesson: the h1 claim; cheat: the topic in <title>
-subtitle: Learn the keywords, then estimate HDD vs SSD read time.
-win: You can answer the exam question on p.61 … # lesson only
-minutes: 30 # lesson only
-cheat: l01-storage.html # lesson only: link to the cheat sheet
-next: 0002-ssd.html # optional
-next_title: SSD internals # optional
-lesson_file: 0001-storage-latency-math.html # cheat only: link back to the lesson
----
-```
-
-The script generates the breadcrumb, `<title>`, `.win`, the `.mm` mind map (from the lesson title and
-keyword sections), the `.kw-strip` (from every keyword in order), the footer, and the
-stylesheet/script links. Cheat sheets get no script.
+`title` (a claim), `subtitle` (what the learner can do afterwards), `win` (the exam question this
+lesson makes answerable), `minutes`. Everything else is filled by `new`.
+Optional: `next`, `next_title`, `prev`, `prev_title`, `slides`, `links`, `progress: yes`, `footer`,
+`exam_note`, `page_title`, `bank: 20`, `assets`, `out`.
 
 ## Body
 
-Plain Markdown for headings (`## 1 · Hierarchy`, numbers written literally), paragraphs, lists,
-links, `**strong**`, `*em*`, `` `code` ``, and tables (wrapped in `.table-wrap` automatically).
-Citations: `[[p.12]]`, `[[pp.27, 29]]`, `[[pp.20–30]]`. A paragraph that is only a citation (under
-a table) becomes `<p class="cite">`.
+Markdown headings (`## 1 · Topic`), paragraphs, lists, tables. Citations: `[[p.12]]`, `[[pp.27, 29]]`;
+a paragraph that is only a citation labels the table above it. Fenced blocks, fields split by `|`,
+multi-line items split by a blank line:
 
-Fenced blocks, one per component. Fields are separated by `|`; multi-line items by a blank line.
+| Block | One item |
+|---|---|
+| `keywords` | `slug \| term \| alt (may be empty) \| definition [[p.N]] \| why it matters` |
+| `mcq` | `Q:` / three (or four) `- ` options / `A:` option number / `Why:` |
+| `steps` | `Step 1: what to compute \| answer`; optional last line `Key: pattern` |
+| `recall` | leave empty (one per keyword is generated) |
+| `tf` | `T` or `F` `\| statement \| explanation [[p.N]]` |
+| `whatis` | `the thing \| answer [[p.N]]` |
+| `calc` | `Q:` / `S:`; optional `N: number \| tolerance` (decimal point) for an answer box |
+| `code` | `Q:` / `S:` for "read the code" |
+| `exam` | `Explain why \| question` (verb first) |
+| `math` | one formula per line |
 
-| Block      | One line / item                                                                  | Renders                           |
-| ---------- | -------------------------------------------------------------------------------- | --------------------------------- |
-| `keywords` | `slug \| term \| alt \| definition [[p.N]] \| why it matters` (alt may be empty) | `dl.kw` with `#k-<slug>`          |
-| `mcq`      | `Q:` question, three `- ` options, `A:` 1–3, `Why:` explanation                  | `.quiz`                           |
-| `steps`    | `Step 1: what to compute \| answer`, optional last line `Key: pattern`           | `<details>` + `.key`              |
-| `recall`   | `term \| one-sentence answer`; **leave empty** to generate one per keyword       | `.recall`                         |
-| `tf`       | `T` or `F` `\| statement \| explanation [[p.N]]`                                 | `.qbank` of `.item.quiz`          |
-| `whatis`   | `the thing \| answer [[p.N]]`                                                    | `.qbank`, answer in `<details>`   |
-| `calc`     | `Q:` problem, `S:` worked solution                                               | `.qbank`, solution in `<details>` |
-| `exam`     | `Explain why \| question` (verb first)                                           | `ol.examq` + the closing line     |
-| `math`     | one formula per line                                                             | `span.math`                       |
+`[easy] ` / `[hard] ` before a question adds a badge. A literal `|` is `\|`. Multi-line code in a field
+is `<pre>…</pre>` on one line with newlines as `&#10;`. The mind map, keyword strip, breadcrumb, header
+and footer are generated: never write them.
 
-The mind map is not a source block: `render.py` derives it from the `##` section headings and the
-`keywords` blocks, so never write Mermaid in the source.
+## Content rules
 
-Example of one keyword section:
+- Section order is the template's. 10–16 keywords in 5–6 sections, 2 MCQs per section. More keywords
+  means two lessons.
+- Counts: 8–10 True/False, 8 What-is, 5 calculations, 4 written (explain, compare, argue/design,
+  transfer). With `bank: 20`: 20 per format, 10 `[easy]` and 10 `[hard]`.
+- Every factual sentence has a page citation. Never invent a number, page or formula.
+- One idea per sentence. Terms exactly as the deck uses them. `alt` = number, range or expansion.
+- Distractors are plausible mistakes; vary the correct position; no answer hinted in a question.
+  Explanations name the option's content, not "Option B" (options are shuffled on every load).
+- Every keyword appears in an MCQ, True/False or What-is item. Calculations use only formulas the
+  lesson taught: formula, substitution, unit, result.
+- Written exam answers stay out of the source. No lab solutions.
 
-````markdown
-## 2 · Hard disks
+## Cheat sheet
 
-```keywords
-seek | seek time | 1–20 ms | Time for the arm to move the head to the right track [[p.20]]. | The biggest cost, and it is mechanical.
-rot | rotational delay | ~4 ms | Waiting for the sector to rotate under the head [[p.20]]. | Halved by spinning faster.
-```
+Two printed pages: the deck compressed, grouped by concept, every line with a page number
+(`pp.N–M` for ranges), tables for comparisons, `math` for formulas. End with the deck's own
+exam-style questions. No quizzes, no advice, no new claims.
 
-```mcq
-Q: Which part of a random HDD read dominates?
-- Transfer time
-- Seek time
-- Controller overhead
-A: 2
-Why: Seek is 1–20 ms; transfer of 4 KB is ~0.1 ms [[p.21]].
-```
-````
+## Pages that are not decks
 
-## What the script checks
-
-Counts from `SKILL.md`: 10–16 keywords, at least 10 MCQs, 8–10 True/False, 8 What-is,
-5 calculations, 4 written questions; MCQ answers not all in one position; a citation on every
-keyword; no script in a cheat sheet beyond the theme-init one `render.py` always injects. It does not check content quality, page numbers, or coverage —
-those stay in the finish checklist.
+`uv run …/scripts/chrome.py [--mindmap] <page.html>` gives a hand-written page the shared theme,
+header, footer, stylesheet and (optionally) a mind map from its headings. Its assets must already
+exist; `--assets <dir>` names them.
