@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <link rel="icon" href="/assets/favicon.ico" />
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>FOMO Study Home</title>
+        <script>
+            (function () {
+                try {
+                    var t = localStorage.getItem("theme");
+                    if (t !== "light" && t !== "dark") {
+                        t = window.matchMedia("(prefers-color-scheme: dark)")
+                            .matches
+                            ? "dark"
+                            : "light";
+                    }
+                    document.documentElement.setAttribute("data-theme", t);
+                } catch (e) {}
+            })();
+        </script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="/assets/theme.js?v=2" defer></script>
+</head>
+    <body>
+        <main>
+<header class="site-header">
+    <a class="site-name" href="/">Minh Nguyen</a>
+    <nav aria-label="Site">
+        <a href="/">Home</a>
+        <a href="/ws26-27/">WS 26/27</a>
+        <a href="/blog/">Blog</a>
+        <a href="/ws26-27/fomo/" aria-current="page">FOMO</a>
+        <a href="/ws26-27/pmpp/">PMPP</a>
+        <a href="/ws26-27/hcsd/">HCSD</a>
+        <a href="/ws26-27/chinese/">Chinese I &amp; II</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme">&#9728;</button>
+    </nav>
+</header>
+            <h1>Foundations of Modern Data Systems</h1>
+
+            <h2>Lessons</h2>
+<div class="table-wrap"><table>
+<tr><th>Type</th><th>Page</th><th>Core content</th><th>Details</th></tr>
+<tr><td>Lecture 01 · 16 keywords</td><td><a href="lessons/0001-storage-latency-math.html">0001 · Storage</a></td><td>HDD vs SSD time, Little’s Law, NVMe</td><td>20 MCQs, 16–20 T/F, 16 What-is, 10 calculations, 8 written</td></tr>
+<tr><td>Lecture 02 · 16 keywords</td><td><a href="lessons/0002-memory-and-caches.html">0002 · Memory and Caches</a></td><td>locality, cache lines, TLB, huge pages, MESI</td><td>20 MCQs, 16–20 T/F, 16 What-is, 10 calculations, 8 written</td></tr>
+<tr><td>Lecture 03 · 16 keywords</td><td><a href="lessons/0003-numa-and-chiplets.html">0003 · NUMA and Chiplets</a></td><td>local vs remote cost, first touch, chiplet LLC</td><td>20 MCQs, 16–20 T/F, 16 What-is, 10 calculations, 8 written</td></tr>
+<tr><td>Lecture 04 · 16 keywords</td><td><a href="lessons/0004-exec-inside-cpu.html">0004 · Code Execution on a CPU</a></td><td>pipelining, OoO, branch prediction, ISAs</td><td>20 MCQs, 16–20 T/F, 16 What-is, 10 calculations, 8 written</td></tr>
+<tr><td>Lecture 05 · 16 keywords</td><td><a href="lessons/0005-vectorization.html">0005 · Vectorized Execution on CPUs</a></td><td>SIMD lanes, dependencies, masks, memory wall</td><td>20 MCQs, 16–20 T/F, 16 What-is, 10 calculations, 8 written</td></tr>
+<tr><td>Lecture 06 · 16 keywords</td><td><a href="lessons/0006-concurrency-parallelism.html">0006 · Concurrency and Parallelism on CPUs</a></td><td>Amdahl, context switches, locks, futex, pipelines</td><td>20 MCQs, 16–20 T/F, 16 What-is, 10 calculations, 8 written</td></tr>
+<tr><td>Lecture 07 · 15 keywords</td><td><a href="lessons/0007-gpus.html">0007 · GPU Architecture and Execution</a></td><td>SIMT, warps, divergence, coalescing, PCIe vs HBM</td><td>20 MCQs, 16–20 T/F, 16 What-is, 10 calculations, 8 written</td></tr>
+</table></div>
+
+<h2>Cheat sheets</h2>
+<div class="table-wrap"><table>
+<tr><th>Type</th><th>Page</th><th>Core content</th><th>Details</th></tr>
+<tr><td>Lecture 01</td><td><a href="cheat-sheets/l01-storage.html">L01 · Storage</a></td><td>The whole deck on two pages, every line with its slide.</td><td></td></tr>
+<tr><td>Lecture 02</td><td><a href="cheat-sheets/l02-memory-cache.html">L02 · Memory and Caches</a></td><td>The whole deck on two pages, every line with its slide.</td><td></td></tr>
+<tr><td>Lecture 03</td><td><a href="cheat-sheets/l03-numa-chiplets.html">L03 · NUMA and Chiplets</a></td><td>The whole deck on two pages, every line with its slide.</td><td></td></tr>
+<tr><td>Lecture 04</td><td><a href="cheat-sheets/l04-exec-inside-cpu.html">L04 · Code Execution on a CPU</a></td><td>The whole deck on two pages, every line with its slide.</td><td></td></tr>
+<tr><td>Lecture 05</td><td><a href="cheat-sheets/l05-vectorization.html">L05 · Vectorized Execution on CPUs</a></td><td>The whole deck on two pages, every line with its slide.</td><td></td></tr>
+<tr><td>Lecture 06</td><td><a href="cheat-sheets/l06-concurrency-parallelism.html">L06 · Concurrency and Parallelism on CPUs</a></td><td>The whole deck on two pages, every line with its slide.</td><td></td></tr>
+<tr><td>Lecture 07</td><td><a href="cheat-sheets/l07-gpus.html">L07 · GPU Architecture and Execution</a></td><td>The whole deck on two pages, every line with its slide.</td><td></td></tr>
+</table></div>
+
+<h2>Practice lessons</h2>
+<div class="table-wrap"><table>
+<tr><th>Type</th><th>Page</th><th>Core content</th><th>Details</th></tr>
+<tr><td>Lesson 0008</td><td><a href="lessons/0008-storage-io-math.html">How long does the read take?</a></td><td>estimate any HDD or SSD read in under a minute — seeks, transfers, queue depth and the software path.</td><td></td></tr>
+<tr><td>Lesson 0009</td><td><a href="lessons/0009-memory-cost-model.html">What does one access cost?</a></td><td>put a number on a memory access — cache level, TLB, DRAM, remote NUMA node or far chiplet.</td><td></td></tr>
+<tr><td>Lesson 0010</td><td><a href="lessons/0010-parallel-speedup.html">How much faster can it get?</a></td><td>predict the speedup of every level of parallelism — pipeline, SIMD lanes, cores, pipeline stages and GPU warps.</td><td></td></tr>
+<tr><td>Lesson 0011</td><td><a href="lessons/0011-interleaved-review.html">Interleaved review, lectures 01–07</a></td><td>retrieve each lecture's core idea when the questions arrive mixed, as in the exam. Answer before you look.</td><td></td></tr>
+</table></div>
+
+<h2>Reference</h2>
+<div class="table-wrap"><table>
+<tr><th>Type</th><th>Page</th><th>Core content</th><th>Details</th></tr>
+<tr><td>Reference</td><td><a href="reference/numbers.html">Numbers and formulas to know</a></td><td>Every latency, bandwidth, size and formula the seven decks give, on one page, each with its slide.</td><td></td></tr>
+<tr><td>Reference</td><td><a href="reference/glossary.html">Glossary</a></td><td>Every keyword of lessons 0001–0007 with its definition and slide, grouped by lecture.</td><td></td></tr>
+<tr><td>Exam</td><td><a href="reference/slide-checklist.html">Slide checklist</a></td><td>Every examinable slide range of lectures 01–07, what it says, and where this site covers it. Tick a range off when you can explain it without notes.</td><td></td></tr>
+</table></div>
+
+<h2>Lectures</h2>
+<div class="table-wrap"><table>
+<tr><th>Type</th><th>Page</th><th>Core content</th><th>Details</th></tr>
+<tr><td>Lecture 01</td><td><a href="lectures/01-storage.html">Storage</a></td><td>From registers to remote disks: what each level costs, how HDDs and SSDs behave, and why the software stack now matters as much as the device.</td><td>→ lesson 0001</td></tr>
+<tr><td>Lecture 02</td><td><a href="lectures/02-memory-cache.html">Main Memory and Caching</a></td><td>SRAM and DRAM, virtual memory and the TLB, locality, cache internals, prefetching and coherence — and the best practices that follow.</td><td>→ lesson 0002</td></tr>
+<tr><td>Lecture 03</td><td><a href="lectures/03-numa-chiplets.html">NUMA and Chiplets</a></td><td>Why CPUs went parallel, what non-uniform memory access costs, and how chiplets bring NUMA inside one socket.</td><td>→ lesson 0003</td></tr>
+<tr><td>Lecture 04</td><td><a href="lectures/04-exec-inside-cpu.html">Code Execution on a CPU</a></td><td>Instruction stages, pipelining, superscalar and out-of-order execution, branch prediction, internal accelerators, and the ISAs underneath.</td><td>→ lesson 0004</td></tr>
+<tr><td>Lecture 05</td><td><a href="lectures/05-vectorization.html">Vectorized Execution on CPUs</a></td><td>SIMD registers and instructions, three ways to vectorize, dependencies, branches, and the memory wall.</td><td>→ lesson 0005</td></tr>
+<tr><td>Lecture 06</td><td><a href="lectures/06-concurrency-parallelism.html">Concurrency and Parallelism on CPUs</a></td><td>The parallelism taxonomy, Amdahl's law, OS costs, synchronization and locks, and the patterns data systems use.</td><td>→ lesson 0006</td></tr>
+<tr><td>Lecture 07</td><td><a href="lectures/07-gpus.html">GPUs</a></td><td>GPGPU architecture, the SIMT execution model, warps and latency hiding, memory access patterns, and getting data to the GPU.</td><td>→ lesson 0007</td></tr>
+</table></div>
+
+
+
+<footer class="site-footer">
+    <a href="/ws26-27/">&larr; All WS 26/27 courses</a> &middot;
+    <a href="/">minhh.systems</a>
+</footer>
+</main>
+    </body>
+</html>

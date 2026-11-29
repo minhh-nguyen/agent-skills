@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="icon" href="/assets/favicon.ico">
+<script>
+(function () {
+    try {
+        var t = localStorage.getItem("theme");
+        if (t !== "light" && t !== "dark") {
+            t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Numbers and formulas to know</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/quiz.js" defer></script>
+<script src="/assets/theme.js?v=2" defer></script>
+</head>
+<body>
+<main>
+<header class="site-header">
+    <a class="site-name" href="/">Minh Nguyen</a>
+    <nav aria-label="Site">
+        <a href="/">Home</a>
+        <a href="/ws26-27/">WS 26/27</a>
+        <a href="/blog/">Blog</a>
+        <a href="/ws26-27/fomo/" aria-current="page">FOMO</a>
+        <a href="/ws26-27/pmpp/">PMPP</a>
+        <a href="/ws26-27/hcsd/">HCSD</a>
+        <a href="/ws26-27/chinese/">Chinese I &amp; II</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme">&#9728;</button>
+    </nav>
+</header>
+<nav class="crumbs"><a href="../index.html">FOMO</a> · Reference</nav>
+<h1>Numbers and formulas to know</h1>
+<p class="subtitle">Every latency, bandwidth, size and formula the seven decks give, on one page, each with its slide.</p>
+
+<div class="mm">
+<div class="mm-canvas">
+<pre class="mermaid">
+mindmap
+  root[&quot;Numbers and formulas to know&quot;]
+    s1[&quot;1. Latency ladder&quot;]
+    s2[&quot;2. Coordination costs&quot;]
+    s3[&quot;3. Capacities and units&quot;]
+    s4[&quot;4. Bandwidth&quot;]
+    s5[&quot;5. IOPS and queues&quot;]
+    s6[&quot;6. Rules of thumb&quot;]
+    s7[&quot;7. Formulas&quot;]
+</pre>
+</div>
+</div>
+
+<h2>1. Latency ladder</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Where</th>
+<th>Latency</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Register</td>
+<td>1 cycle</td>
+</tr>
+<tr>
+<td>L1</td>
+<td>~4 cycles</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>~10 cycles</td>
+</tr>
+<tr>
+<td>L3 / LLC</td>
+<td>~30–60 cycles</td>
+</tr>
+<tr>
+<td>DRAM</td>
+<td>~100–200 cycles, ~60 ns</td>
+</tr>
+<tr>
+<td>Local DRAM (NUMA slide)</td>
+<td>~80 ns</td>
+</tr>
+<tr>
+<td>Remote DRAM (other socket)</td>
+<td>~160 ns</td>
+</tr>
+<tr>
+<td>NVMe SSD</td>
+<td>&lt;10 µs</td>
+</tr>
+<tr>
+<td>SSD (generic)</td>
+<td>10–100s of µs</td>
+</tr>
+<tr>
+<td>HDD</td>
+<td>2–10 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>[[L01 pp.6, 19, 22, 30]] [[L03 p.14]]</p>
+<h2>2. Coordination costs</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ILP, SIMD</td>
+<td>0 cycles</td>
+</tr>
+<tr>
+<td>Uncontended lock (futex, user space)</td>
+<td>~20 ns</td>
+</tr>
+<tr>
+<td>Cross-socket cache line</td>
+<td>~100–300 ns</td>
+</tr>
+<tr>
+<td>Contended lock, context switch</td>
+<td>~1–10 µs</td>
+</tr>
+<tr>
+<td>Network RPC</td>
+<td>~50–1000 µs</td>
+</tr>
+<tr>
+<td>CPU thread scheduling</td>
+<td>1–5 µs</td>
+</tr>
+<tr>
+<td>GPU thread scheduling</td>
+<td>&lt;20 ns</td>
+</tr>
+<tr>
+<td>Kernel call / PCIe transfer</td>
+<td>≅ 10s of µs</td>
+</tr>
+</tbody>
+</table></div>
+<p>[[L06 p.6]] [[L07 pp.11, 41]]</p>
+<h2>3. Capacities and units</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Registers</td>
+<td>16 × 8 B</td>
+</tr>
+<tr>
+<td>L1 / L2 / L3</td>
+<td>32 KB each (I, D) / 256 KB / 10s of MB</td>
+</tr>
+<tr>
+<td>Cache line</td>
+<td>64 B (GPU: 128 B)</td>
+</tr>
+<tr>
+<td>Page</td>
+<td>4 KB default; huge pages MBs or 1 GB</td>
+</tr>
+<tr>
+<td>File-system block</td>
+<td>4 KB typical, 512 B minimum</td>
+</tr>
+<tr>
+<td>Warp</td>
+<td>32 threads</td>
+</tr>
+</tbody>
+</table></div>
+<p>[[L01 pp.7, 10, 48]] [[L02 pp.21, 29]] [[L07 pp.19, 34]]</p>
+<h2>4. Bandwidth</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Link or device</th>
+<th>Bandwidth</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HDD</td>
+<td>100s of MB/s</td>
+</tr>
+<tr>
+<td>SSD</td>
+<td>several GB/s</td>
+</tr>
+<tr>
+<td>PCIe 4.0 / 5.0 / 6.0 ×4</td>
+<td>≈7 / 14 / 32 GB/s</td>
+</tr>
+<tr>
+<td>PCIe 5 / PCIe 6 x16</td>
+<td>63 / 256 GB/s</td>
+</tr>
+<tr>
+<td>DDR3 / DDR4 DIMM</td>
+<td>12–15 / 12–25 GB/s</td>
+</tr>
+<tr>
+<td>Local / remote memory</td>
+<td>60–90 / 20–30 GB/s</td>
+</tr>
+<tr>
+<td>CPU memory per socket</td>
+<td>≈0.5 TB/s</td>
+</tr>
+<tr>
+<td>GPU HBM</td>
+<td>0.9 (V100) → 8 TB/s (B200); 3.35–20 TB/s range</td>
+</tr>
+<tr>
+<td>NVLink (Hopper)</td>
+<td>900 GB/s per GPU</td>
+</tr>
+<tr>
+<td>NVLink-C2C</td>
+<td>900 GB/s → 1.8 TB/s</td>
+</tr>
+</tbody>
+</table></div>
+<p>[[L01 pp.19, 22, 30]] [[L02 p.12]] [[L03 p.15]] [[L07 pp.8–10, 36–37, 41]]</p>
+<h2>5. IOPS and queues</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HDD</td>
+<td>~100–200 IOPS</td>
+</tr>
+<tr>
+<td>NVMe SSD</td>
+<td>100 Ks to millions of IOPS</td>
+</tr>
+<tr>
+<td>AHCI/SATA</td>
+<td>1 queue × 32 commands</td>
+</tr>
+<tr>
+<td>NVMe</td>
+<td>64 K queues × 64 K commands</td>
+</tr>
+</tbody>
+</table></div>
+<p>[[L01 pp.27, 29]]</p>
+<h2>6. Rules of thumb</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Remote vs local latency</td>
+<td>1:2</td>
+</tr>
+<tr>
+<td>Local vs remote bandwidth</td>
+<td>2:1 to 3:1</td>
+</tr>
+<tr>
+<td>Cross-die cache-line transfer</td>
+<td>&gt;2x on-die</td>
+</tr>
+<tr>
+<td>CPU–GPU memory bandwidth gap</td>
+<td>≈7–40x for the GPU</td>
+</tr>
+<tr>
+<td>DRAM too slow for SIMD peak</td>
+<td>~38x (2010), ~680x (2026)</td>
+</tr>
+</tbody>
+</table></div>
+<p>[[L03 pp.14–15, 22]] [[L05 p.52]] [[L07 p.10]]</p>
+<h2>7. Formulas</h2>
+<span class="math">HDD random:     n × (seek + rotation + transfer)      HDD sequential: (seek + rotation) + n × transfer      Little's Law:   queue depth = throughput × latency      Write amplification = physical writes / logical writes ≥ 1      DRAM latency = A + B + C + D + E + F      Amdahl:         Speedup = 1 / ((1 − p) + p/s)      SIMD lanes = register bits / element bits      dot product:    split_point = n − (n % 4)      GPU:            warps to hide latency = latency / 4 cycles      GPU:            warps per block = ceil(threads per block / 32)</span>
+<p>[[L01 pp.21, 23, 30]] [[L02 p.14]] [[L06 p.8]] [[L05 pp.15, 43]] [[L07 pp.27–28]]</p>
+<footer>Something unclear? Ask me in chat. Say “I don’t get X” and I’ll explain it again, starting from what X builds on.</footer>
+<footer class="site-footer">
+    <a href="/ws26-27/">&larr; All WS 26/27 courses</a> &middot;
+    <a href="/">minhh.systems</a>
+</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(function () {
+  if (!window.mermaid) return;
+  var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'default' });
+  mermaid.run({ querySelector: '.mermaid' }).catch(function (e) { console.error('mermaid:', e); });
+})();
+</script>
+</body>
+</html>

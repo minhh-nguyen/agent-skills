@@ -86,16 +86,26 @@ Do not generate a lesson while the mission still contains placeholders.
 5. **Build:** `uv run ~/.claude/skills/lecture-slides/scripts/render.py <lesson source>` renders the
    lesson and cheat sheet and updates the course index. Fix `check:` / `error:` lines and rerun. Do not
    open the HTML.
-6. **Update the workspace.** Append a short dated entry to `NOTES.md`; add a newly checked source to
+6. **Add the deck's other pages** the same way (one per deck, plus practice lessons and references
+   per course): `render.py page <course> lecture <slug> "<Topic>" <lecture>`,
+   `render.py page <course> practice <slug> "<Question it answers>"`,
+   `render.py page <course> reference <slug> "<Title>"`, and `render.py glossary <course>` for a
+   glossary built from every lesson's keywords. Fill the source, then build it with
+   `render.py <source>`: the page lands in `lectures/`, `lessons/` or `reference/` and gets a row in
+   its index table. `examples/fomo/` shows one of each.
+7. **Update the workspace.** Append a short dated entry to `NOTES.md`; add a newly checked source to
    `RESOURCES.md`.
 
 ## Hard rules
 
 - Fixed section order: win → mind map → keyword strip → 5–6 keyword sections with MCQs → worked exam
   question → recall drill → True/False → What-is → Calculations → written exam → Read next.
-- Counts per lesson: 2 MCQs per keyword section, 8–10 True/False, 8 What-is, 5 calculations,
-  4 written questions. A course whose `NOTES.md` says `bank: 20` uses that front matter instead:
-  20 per format, 10 `[easy]` and 10 `[hard]`.
+- Counts per lesson: 4 MCQs per keyword section, 16–20 True/False, 16 What-is, 10 calculations,
+  8 written questions. A course whose `NOTES.md` says `bank: 20` uses that front matter instead:
+  20 per format, 10 `[easy]` and 10 `[hard]`. A course whose `NOTES.md` says `practice: yes` (a
+  language course) asks exercises only, no theory: 4 usage MCQs per section, 40 exercises (gap fill,
+  word order, translation), 8 writing tasks, no True/False or What-is; `new` then uses
+  `assets/templates/practice.md`.
 - Every factual sentence carries a `[[p.N]]` citation. Never invent a number, page, or formula.
 - Output HTML comes only from `scripts/render.py`; no hand-written HTML, CSS, or JS. Pages that are
   not decks get the shared header, theme and stylesheet from `scripts/chrome.py`.
@@ -105,7 +115,15 @@ Do not generate a lesson while the mission still contains placeholders.
   remote asset.
 - Written exam answers stay out of the source; they are graded in chat.
 - A course `index.html` (or `index.md`) holds the course name and lists of pages, nothing else: no
-  goal, no how-to-study text, no links to `MISSION.md`, `NOTES.md` or `RESOURCES.md`.
+  goal, no how-to-study text, no links to `MISSION.md`, `NOTES.md` or `RESOURCES.md`. Every course
+  index has the same layout as PMPP: tables `## Lessons`, `## Cheat sheets`, `## Practice lessons`,
+  `## Reference`, `## Lectures`, then course-specific tables (exercise guides, Exercise 1 map),
+  all with the columns Type | Page | Core content | Details. The build adds each new lesson and
+  cheat sheet to the first two; add the other rows by hand.
+- Every course has, per deck, a lecture page (`lectures/NN-slug.html`), plus practice lessons
+  (worked steps + exercises, one per skill, and an interleaved review) and references (numbers and
+  formulas, glossary, slide checklist). These are `kind: page` sources (see `source-format.md`).
+  Read the deck before writing them, and look at the page image of any slide that is only a figure.
 - No lab solutions. Respect the lab rules recorded in `MISSION.md`; concepts only.
 - All contents must be in English (user will mention in specific case); keep technical terms in English with a short gloss.
 - Never delete or renumber an existing lesson without asking.

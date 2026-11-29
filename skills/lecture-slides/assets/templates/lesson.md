@@ -33,6 +33,20 @@ Q: Question?
 - c
 A: 3
 Why: Because [[p.1]].
+
+Q: Question?
+- a
+- b
+- c
+A: 1
+Why: Because [[p.1]].
+
+Q: Question?
+- a
+- b
+- c
+A: 2
+Why: Because [[p.1]].
 ```
 
 ## 2 · Section
@@ -55,6 +69,20 @@ Q: Question?
 - b
 - c
 A: 1
+Why: Because [[p.1]].
+
+Q: Question?
+- a
+- b
+- c
+A: 2
+Why: Because [[p.1]].
+
+Q: Question?
+- a
+- b
+- c
+A: 3
 Why: Because [[p.1]].
 ```
 
@@ -79,6 +107,20 @@ Q: Question?
 - c
 A: 2
 Why: Because [[p.1]].
+
+Q: Question?
+- a
+- b
+- c
+A: 3
+Why: Because [[p.1]].
+
+Q: Question?
+- a
+- b
+- c
+A: 1
+Why: Because [[p.1]].
 ```
 
 ## 4 · Section
@@ -102,6 +144,20 @@ Q: Question?
 - c
 A: 3
 Why: Because [[p.1]].
+
+Q: Question?
+- a
+- b
+- c
+A: 1
+Why: Because [[p.1]].
+
+Q: Question?
+- a
+- b
+- c
+A: 2
+Why: Because [[p.1]].
 ```
 
 ## 5 · Section
@@ -124,6 +180,20 @@ Q: Question?
 - b
 - c
 A: 1
+Why: Because [[p.1]].
+
+Q: Question?
+- a
+- b
+- c
+A: 2
+Why: Because [[p.1]].
+
+Q: Question?
+- a
+- b
+- c
+A: 3
 Why: Because [[p.1]].
 ```
 
@@ -149,11 +219,27 @@ T | statement | explanation [[p.1]]
 T | statement | explanation [[p.1]]
 T | statement | explanation [[p.1]]
 T | statement | explanation [[p.1]]
+T | statement | explanation [[p.1]]
+T | statement | explanation [[p.1]]
+T | statement | explanation [[p.1]]
+T | statement | explanation [[p.1]]
+T | statement | explanation [[p.1]]
+T | statement | explanation [[p.1]]
+T | statement | explanation [[p.1]]
+T | statement | explanation [[p.1]]
 ```
 
 ## 9 · What is …?
 
 ```whatis
+the thing | answer [[p.1]]
+the thing | answer [[p.1]]
+the thing | answer [[p.1]]
+the thing | answer [[p.1]]
+the thing | answer [[p.1]]
+the thing | answer [[p.1]]
+the thing | answer [[p.1]]
+the thing | answer [[p.1]]
 the thing | answer [[p.1]]
 the thing | answer [[p.1]]
 the thing | answer [[p.1]]
@@ -181,11 +267,30 @@ S: solution
 
 Q: problem
 S: solution
+
+Q: problem
+S: solution
+
+Q: problem
+S: solution
+
+Q: problem
+S: solution
+
+Q: problem
+S: solution
+
+Q: problem
+S: solution
 ```
 
 ## 11 · Exam-style questions (written)
 
 ```exam
+Explain why | question
+Explain why | question
+Explain why | question
+Explain why | question
 Explain why | question
 Explain why | question
 Explain why | question

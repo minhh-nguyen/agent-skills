@@ -107,6 +107,39 @@ class Syntax(unittest.TestCase):
         self.assertTrue(any(p.startswith("tf: 19") for p in problems), problems)
         self.assertFalse(any(p.startswith("keywords") for p in problems), problems)
 
+    def test_default_counts_are_doubled(self):
+        tf = "\n".join(f"T | s{i} | w" for i in range(10))
+        page, r = build(fenced("tf", tf))
+        problems = render.check(r, "lesson", page)
+        for want in ("tf: 10 items, need 16-20", "whatis: 0 items, need 16-16", "calc: 0 items, need 10-10", "exam: 0 items, need 8-8"):
+            self.assertIn(want, problems)
+        self.assertIn("mcq: 0, need 4 per keyword section (5-6 sections)", problems)
+
+    def test_page_kind_has_crumbs_mindmap_quiz_and_no_counts(self):
+        head = "---\nkind: page\ncourse: C\nlecture: 02\ntopic: T\ntitle: Lecture 02 — Memory\nsection: Lectures\nsubtitle: Sub.\nout: lectures/02-memory.html\n---\n\n"
+        body = "## 1 · A\n\ntext [[p.3]]\n\n## 2 · B\n\n### 2.1 Leaf\n\n" + fenced("mcq", "Q: q\n- a\n- b\n- c\nA: 1\nWhy: w")
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d) / "lec02-memory.md"
+            src.write_text(head + body, encoding="utf-8")
+            page, out, r = render.render(src)
+        self.assertEqual(out.relative_to(Path(d).resolve()).as_posix(), "lectures/02-memory.html")
+        self.assertIn("Lectures</nav>", page)
+        self.assertIn("<h1>Lecture 02 — Memory</h1>", page)
+        self.assertIn('class="mermaid"', page)
+        self.assertIn("quiz.js", page)
+        self.assertIn('<span class="cite">p.3</span>', page)
+        self.assertEqual(render.check(r, "page", page), [])
+
+    def test_practice_exercises_are_labelled_exercise(self):
+        page, _ = build(fenced("calc", "Q: q\nS: s"), "practice: yes\n")
+        self.assertIn('<span class="qtype calc">Exercise</span>', page)
+
+    def test_practice_lessons_have_only_exercises(self):
+        page, r = build(fenced("tf", "T | s | w") + fenced("whatis", "x | y"), "practice: yes\n")
+        problems = render.check(r, "lesson", page)
+        for want in ("tf: 1 items, need 0-0", "whatis: 1 items, need 0-0", "calc: 0 items, need 40-40", "exam: 0 items, need 8-8"):
+            self.assertIn(want, problems)
+
 
 CHROME = (
     '<header class="site-header"><nav><a href="/ws26-27/">All</a><a href="/ws26-27/c/">C</a>'
@@ -162,8 +195,10 @@ class OneCommand(unittest.TestCase):
         (site / "template" / "header.html").write_text(CHROME, encoding="utf-8")
         (site / "ws26-27" / "c" / "NOTES.md").write_text(notes, encoding="utf-8")
         (site / "ws26-27" / "c" / "index.html").write_text(
-            "<h1>C</h1>\n<table>\n<tr><th>#</th><th>Lecture</th><th>Lesson</th><th>Cheat sheet</th><th>Core skill</th></tr>\n"
-            '<tr><td>01</td><td>A</td><td><a href="lessons/0001-a.html">0001</a></td><td></td><td>x</td></tr>\n</table>\n',
+            "<h1>C</h1>\n<h2>Lessons</h2>\n<table>\n<tr><th>#</th><th>Lecture</th><th>Lesson</th><th>Core skill</th></tr>\n"
+            '<tr><td>01</td><td>A</td><td><a href="lessons/0001-a.html">0001</a></td><td>x</td></tr>\n</table>\n'
+            "<h2>Cheat sheets</h2>\n<table>\n<tr><th>#</th><th>Lecture</th><th>Cheat sheet</th></tr>\n"
+            '<tr><td>01</td><td>A</td><td><a href="cheat-sheets/l01-a.html">L01</a></td></tr>\n</table>\n',
             encoding="utf-8",
         )
         (site / "src" / "ws26-27" / "c" / "0001-a.md").write_text("---\ncourse: Cee\n---\n", encoding="utf-8")
@@ -194,7 +229,53 @@ class OneCommand(unittest.TestCase):
             index = (course / "index.html").read_text(encoding="utf-8")
             self.assertEqual(index.count('href="lessons/0002-storage.html"'), 1)
             self.assertIn('<td>02</td><td>Disks</td><td><a href="lessons/0002-storage.html">0002</a></td>', index)
-            self.assertIn('<a href="cheat-sheets/l02-storage.html">L02</a>', index)
+            cheat_row = '<tr><td>02</td><td>Disks</td><td><a href="cheat-sheets/l02-storage.html">L02</a></td></tr>'
+            self.assertEqual(index.count(cheat_row), 1)
+            self.assertGreater(index.index(cheat_row), index.index("<h2>Cheat sheets</h2>"))
+
+    def test_practice_course_gets_the_exercise_template(self):
+        with tempfile.TemporaryDirectory() as d:
+            site = self.site(d, "practice: yes")
+            lesson, _ = render.scaffold(site, "c", "2", "unit", "Unit")
+            text = lesson.read_text(encoding="utf-8")
+            self.assertIn("practice: yes\n", text)
+            self.assertNotIn("```tf", text)
+            self.assertEqual(render.build(lesson, check_only=True), 0)
+
+    def test_page_scaffold_builds_and_fills_its_index_table_once(self):
+        with tempfile.TemporaryDirectory() as d:
+            site = self.site(d)
+            course = site / "ws26-27" / "c"
+            empty = '<div class="table-wrap"><table>\n<tr><th>Type</th><th>Page</th><th>Core content</th><th>Details</th></tr>\n</table></div>\n'
+            (course / "index.html").write_text(
+                "<h1>C</h1>\n" + "".join(f"<h2>{h}</h2>\n{empty}" for h in ("Practice lessons", "Reference", "Lectures")),
+                encoding="utf-8",
+            )
+            made = {
+                "lecture": render.scaffold_page(site, "c", "lecture", "storage", "Storage", "1"),
+                "practice": render.scaffold_page(site, "c", "practice", "io-math", "How long does the read take?"),
+                "reference": render.scaffold_page(site, "c", "reference", "numbers", "Numbers to know"),
+            }
+            self.assertEqual([p.name for p in made.values()], ["lec01-storage.md", "0002-io-math.md", "ref-numbers.md"])
+            for src in made.values():
+                for _ in range(2):
+                    self.assertEqual(render.build(src), 0)
+            for out in ("lectures/01-storage.html", "lessons/0002-io-math.html", "reference/numbers.html"):
+                self.assertTrue((course / out).is_file(), out)
+            index = (course / "index.html").read_text(encoding="utf-8")
+            self.assertEqual(index.count('href="lectures/01-storage.html"'), 1)
+            self.assertIn('<tr><td>Lesson 0002</td><td><a href="lessons/0002-io-math.html">How long does the read take?</a></td>', index)
+            self.assertLess(index.index("reference/numbers.html"), index.index("<h2>Lectures</h2>"))
+
+    def test_glossary_collects_every_keyword(self):
+        with tempfile.TemporaryDirectory() as d:
+            site = self.site(d)
+            src = site / "src" / "ws26-27" / "c" / "0001-a.md"
+            src.write_text(HEAD.format(extra="") + fenced("keywords", "k | term | alt | def [[p.3]]. | why"), encoding="utf-8")
+            out = render.glossary(site, "c")
+            text = out.read_text(encoding="utf-8")
+            self.assertIn("| term (alt) | def [[L04 p.3]]. |", text)
+            self.assertIn("out: reference/glossary.html", text)
 
     def test_course_without_html_index_says_what_to_do(self):
         with tempfile.TemporaryDirectory() as d:

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="icon" href="/assets/favicon.ico">
+<script>
+(function () {
+    try {
+        var t = localStorage.getItem("theme");
+        if (t !== "light" && t !== "dark") {
+            t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How long does the read take?</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/quiz.js" defer></script>
+<script src="/assets/theme.js?v=2" defer></script>
+</head>
+<body>
+<main>
+<header class="site-header">
+    <a class="site-name" href="/">Minh Nguyen</a>
+    <nav aria-label="Site">
+        <a href="/">Home</a>
+        <a href="/ws26-27/">WS 26/27</a>
+        <a href="/blog/">Blog</a>
+        <a href="/ws26-27/fomo/" aria-current="page">FOMO</a>
+        <a href="/ws26-27/pmpp/">PMPP</a>
+        <a href="/ws26-27/hcsd/">HCSD</a>
+        <a href="/ws26-27/chinese/">Chinese I &amp; II</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme">&#9728;</button>
+    </nav>
+</header>
+<nav class="crumbs"><a href="../index.html">FOMO</a> · Practice lessons</nav>
+<h1>How long does the read take?</h1>
+<p class="subtitle">One win: estimate any HDD or SSD read in under a minute — seeks, transfers, queue depth and the software path.</p>
+
+<div class="win"><strong>After this page</strong>
+You can compute random vs sequential HDD time, the IOPS and bandwidth of an SSD at a given queue depth, and say which part of the stack is the bottleneck.</div>
+
+<div class="mm">
+<div class="mm-canvas">
+<pre class="mermaid">
+mindmap
+  root[&quot;How long does the read take?&quot;]
+    s1[&quot;1. The HDD formula&quot;]
+    s2[&quot;2. IOPS, bandwidth and Little&#x27;s Law&quot;]
+    s3[&quot;3. Where the time goes&quot;]
+    s4[&quot;4. Formats change the bytes&quot;]
+    s5[&quot;5. Exercises&quot;]
+    s6[&quot;6. Quick check&quot;]
+</pre>
+</div>
+</div>
+
+<h2>1. The HDD formula</h2>
+<p>Every HDD access pays a = seek time + rotational delay, then a transfer time per block [[L01 pp.20–21]].</p>
+<span class="math">random:     n × (a + t_transfer)      sequential: a + n × t_transfer</span>
+<p>[[L01 p.21]]</p>
+<details><summary>Step 1: 6 ms seek, 4 ms rotation, 0.1 ms per 4 KB block. What is a?</summary><p>a = 6 + 4 = 10 ms [[L01 p.20]].</p></details>
+<details><summary>Step 2: 100 random blocks?</summary><p>100 × 10.1 = 1 010 ms [[L01 p.21]].</p></details>
+<details><summary>Step 3: 100 sequential blocks?</summary><p>10 + 100 × 0.1 = 20 ms [[L01 p.21]].</p></details>
+<div class="key"><strong>Exam answer pattern</strong>
+Random reads pay a every time; sequential reads pay it once.</div>
+<p><strong>Common trap.</strong> The transfer time of 4 KB (&lt;1 ms) is tiny; seek and rotation (ms each) dominate a random read [[L01 p.20]].</p>
+<h2>2. IOPS, bandwidth and Little's Law</h2>
+<span class="math">bandwidth = IOPS × request size        queue depth = IOPS × latency</span>
+<p>[[L01 p.30]]</p>
+<details><summary>Step 1: An NVMe SSD has 10 µs latency. IOPS at queue depth 1?</summary><p>1 / 10 µs = 100 000 IOPS [[L01 p.30]].</p></details>
+<details><summary>Step 2: Bandwidth with 4 KB requests?</summary><p>100 000 × 4 KB = 400 MB/s [[L01 p.30]].</p></details>
+<details><summary>Step 3: Queue depth for 1 M IOPS?</summary><p>10⁶ × 10⁻⁵ = 10 [[L01 p.30]].</p></details>
+<div class="key"><strong>Exam answer pattern</strong>
+An SSD needs many requests in flight; one synchronous read() at a time wastes it.</div>
+<p><strong>Common trap.</strong> IOPS are spread across channels, so in practice you need a larger queue depth than Little's Law alone gives [[L01 p.30]].</p>
+<h2>3. Where the time goes</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Typical cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NVMe device</td>
+<td>~10 µs</td>
+</tr>
+<tr>
+<td>syscall + interrupt kernel path</td>
+<td>as much or more</td>
+</tr>
+<tr>
+<td>HDD access</td>
+<td>2–10 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>[[L01 pp.19, 31]]</p>
+<p>With a device at ~10 µs, the OS path can cost as much as the device, so async APIs (io_uring) or user-space drivers (SPDK) pay off; for an HDD, synchronous POSIX I/O is fine [[L01 pp.31–32]].</p>
+<h2>4. Formats change the bytes</h2>
+<p>CSV parses at 10s of MB/s and cannot be parallelized easily; Parquet parses at &gt;100s of MB/s per core and allows column access [[L01 pp.56–57]].
+Reading fewer bytes often beats a faster device: projection pushdown of a 4 B column from 64 B tuples cuts I/O 16x [[L06 p.17]].</p>
+<h2>5. Exercises</h2>
+<div class="qbank">
+<div class="item"><p><span class="qtype calc">Compute</span>50 random 4 KB reads on an HDD with a = 8 ms and 0.1 ms transfer. Total time in ms?</p>
+<div class="calc-check" data-num="405" data-tol="1"><input type="text" inputmode="decimal" aria-label="Your answer"> <button type="button">Check</button> <span class="feedback" aria-live="polite"></span></div>
+<details><summary>Show solution</summary><p>50 × 8.1 = <strong>405 ms</strong> [[L01 p.21]].</p></details></div>
+<div class="item"><p><span class="qtype calc">Compute</span>The same 50 reads, sequential. Total time in ms?</p>
+<div class="calc-check" data-num="13" data-tol="0.1"><input type="text" inputmode="decimal" aria-label="Your answer"> <button type="button">Check</button> <span class="feedback" aria-live="polite"></span></div>
+<details><summary>Show solution</summary><p>8 + 50 × 0.1 = <strong>13 ms</strong> [[L01 p.21]].</p></details></div>
+<div class="item"><p><span class="qtype calc">Compute</span>An HDD does 200 IOPS of 4 KB random reads. Bandwidth in KB/s?</p>
+<div class="calc-check" data-num="800" data-tol="1"><input type="text" inputmode="decimal" aria-label="Your answer"> <button type="button">Check</button> <span class="feedback" aria-live="polite"></span></div>
+<details><summary>Show solution</summary><p>200 × 4 = <strong>800 KB/s</strong> [[L01 p.27]].</p></details></div>
+<div class="item"><p><span class="qtype calc">Compute</span>An SSD has 20 µs latency. IOPS at queue depth 1?</p>
+<div class="calc-check" data-num="50000" data-tol="100"><input type="text" inputmode="decimal" aria-label="Your answer"> <button type="button">Check</button> <span class="feedback" aria-live="polite"></span></div>
+<details><summary>Show solution</summary><p>1 / 20 µs = <strong>50 000</strong> IOPS [[L01 p.30]].</p></details></div>
+<div class="item"><p><span class="qtype calc">Compute</span>Queue depth for 2 M IOPS at 20 µs?</p>
+<div class="calc-check" data-num="40" data-tol="0"><input type="text" inputmode="decimal" aria-label="Your answer"> <button type="button">Check</button> <span class="feedback" aria-live="polite"></span></div>
+<details><summary>Show solution</summary><p>2·10⁶ × 2·10⁻⁵ = <strong>40</strong> [[L01 p.30]].</p></details></div>
+<div class="item"><p><span class="qtype calc">Compute</span>100 MB read sequentially at PCIe 5.0 x4 (≈14 GB/s). Time in ms?</p>
+<div class="calc-check" data-num="7.1" data-tol="0.2"><input type="text" inputmode="decimal" aria-label="Your answer"> <button type="button">Check</button> <span class="feedback" aria-live="polite"></span></div>
+<details><summary>Show solution</summary><p>100 / 14 000 s ≈ <strong>7.1 ms</strong> [[L01 p.30]].</p></details></div>
+<div class="item"><p><span class="qtype calc">Compute</span>100 MB on an HDD at an assumed 100 MB/s, sequential, one initial a = 10 ms. Time in ms?</p>
+<div class="calc-check" data-num="1010" data-tol="5"><input type="text" inputmode="decimal" aria-label="Your answer"> <button type="button">Check</button> <span class="feedback" aria-live="polite"></span></div>
+<details><summary>Show solution</summary><p>10 + 1 000 = <strong>1 010 ms</strong>; the seek barely matters for one long sequential read [[L01 pp.19, 21]].</p></details></div>
+<div class="item"><p><span class="qtype calc">Compute</span>A 1 GB CSV parsed at 50 MB/s. Parse time in s?</p>
+<div class="calc-check" data-num="20" data-tol="0.1"><input type="text" inputmode="decimal" aria-label="Your answer"> <button type="button">Check</button> <span class="feedback" aria-live="polite"></span></div>
+<details><summary>Show solution</summary><p>1 000 / 50 = <strong>20 s</strong>, slower than reading it from an HDD at an assumed 150 MB/s (≈6.7 s) [[L01 p.56]].</p></details></div>
+<div class="item"><p><span class="qtype calc">Compute</span>Logical writes 4 TB/day, write amplification 1.5, SSD rated 1 200 TB written. Days of life?</p>
+<div class="calc-check" data-num="200" data-tol="0"><input type="text" inputmode="decimal" aria-label="Your answer"> <button type="button">Check</button> <span class="feedback" aria-live="polite"></span></div>
+<details><summary>Show solution</summary><p>4 × 1.5 = 6 TB/day ⇒ 1 200 / 6 = <strong>200 days</strong> [[L01 p.23]].</p></details></div>
+<div class="item"><p><span class="qtype calc">Compute</span>Projection pushdown reads a 8 B column from 64 B rows. By what factor does I/O drop?</p>
+<div class="calc-check" data-num="8" data-tol="0"><input type="text" inputmode="decimal" aria-label="Your answer"> <button type="button">Check</button> <span class="feedback" aria-live="polite"></span></div>
+<details><summary>Show solution</summary><p>64 / 8 = <strong>8x</strong> [[L06 p.17]].</p></details></div>
+</div>
+<h2>6. Quick check</h2>
+<div class="quiz" data-answer="0">
+<p class="q">Your app reads 4 KB at a time with blocking read() from an NVMe SSD and gets 400 MB/s. What is the first fix?</p>
+<button class="opt">Keep many requests in flight with an async API</button><button class="opt">Buy a bigger SSD</button><button class="opt">Switch to SATA</button>
+<p class="why">Queue depth 1 at 10 µs gives ~400 MB/s; more outstanding requests reach the bandwidth [[L01 pp.30, 32]].</p></div>
+
+<div class="quiz" data-answer="0">
+<p class="q">Which access is cheapest per byte on an HDD?</p>
+<button class="opt">One long sequential read</button><button class="opt">Many random 4 KB reads</button><button class="opt">Alternating reads and writes</button>
+<p class="why">Sequential access pays seek and rotation once [[L01 p.21]].</p></div>
+<p>Next: practice lesson 0009 · Lecture 01 notes · lesson 0001.</p>
+<footer>Something unclear? Ask me in chat. Say “I don’t get X” and I’ll explain it again, starting from what X builds on.</footer>
+<footer class="site-footer">
+    <a href="/ws26-27/">&larr; All WS 26/27 courses</a> &middot;
+    <a href="/">minhh.systems</a>
+</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(function () {
+  if (!window.mermaid) return;
+  var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'default' });
+  mermaid.run({ querySelector: '.mermaid' }).catch(function (e) { console.error('mermaid:', e); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="icon" href="/assets/favicon.ico">
+<script>
+(function () {
+    try {
+        var t = localStorage.getItem("theme");
+        if (t !== "light" && t !== "dark") {
+            t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+})();
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lecture 01 — Storage</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/quiz.js" defer></script>
+<script src="/assets/theme.js?v=2" defer></script>
+</head>
+<body>
+<main>
+<header class="site-header">
+    <a class="site-name" href="/">Minh Nguyen</a>
+    <nav aria-label="Site">
+        <a href="/">Home</a>
+        <a href="/ws26-27/">WS 26/27</a>
+        <a href="/blog/">Blog</a>
+        <a href="/ws26-27/fomo/" aria-current="page">FOMO</a>
+        <a href="/ws26-27/pmpp/">PMPP</a>
+        <a href="/ws26-27/hcsd/">HCSD</a>
+        <a href="/ws26-27/chinese/">Chinese I &amp; II</a>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme">&#9728;</button>
+    </nav>
+</header>
+<nav class="crumbs"><a href="../index.html">FOMO</a> · Lectures</nav>
+<h1>Lecture 01 — Storage</h1>
+<p class="subtitle">From registers to remote disks: what each level costs, how HDDs and SSDs behave, and why the software stack now matters as much as the device.</p>
+
+<div class="win"><strong>After this page</strong>
+You can place any device in the storage hierarchy with its latency, estimate HDD and SSD read times, size an NVMe queue with Little's Law, and say when to bypass the OS. This is the base of lessons 0001 and 0008.</div>
+
+<div class="mm">
+<div class="mm-canvas">
+<pre class="mermaid">
+mindmap
+  root[&quot;Lecture 01 — Storage&quot;]
+    s1[&quot;1. Learning goals&quot;]
+    s2[&quot;2. The storage hierarchy&quot;]
+      k2_1[&quot;2.1 Interconnects&quot;]
+      k2_2[&quot;2.2 From one core to many sockets&quot;]
+    s3[&quot;3. Why and when storage matters&quot;]
+    s4[&quot;4. Hard disks&quot;]
+    s5[&quot;5. Flash SSDs&quot;]
+      k5_1[&quot;5.1 The rules of flash&quot;]
+      k5_2[&quot;5.2 Opening up flash&quot;]
+    s6[&quot;6. NVMe&quot;]
+      k6_1[&quot;6.1 The cost of software&quot;]
+      k6_2[&quot;6.2 Beyond one machine&quot;]
+    s7[&quot;7. OS view: file systems&quot;]
+    s8[&quot;8. Laying out data in files&quot;]
+    s9[&quot;9. Exercises&quot;]
+    s10[&quot;10. Quick check&quot;]
+    s11[&quot;11. Further reading&quot;]
+</pre>
+</div>
+</div>
+
+<h2>1. Learning goals</h2>
+<p>The deck covers five topics: the storage and memory hierarchy, when storage matters, spinning disks vs flash, NVMe, and OS file systems vs app-managed storage <span class="cite">p.2</span>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>Where it is tested</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Place each level of the hierarchy with latency and capacity</td>
+<td>exam question 2 <span class="cite">p.61</span></td>
+</tr>
+<tr>
+<td>Compute HDD access time, random vs sequential</td>
+<td>lesson 0001, calculations</td>
+</tr>
+<tr>
+<td>Explain flash rules: erase-before-write, GC, write amplification</td>
+<td>lesson 0001, section 3</td>
+</tr>
+<tr>
+<td>Size NVMe queues with Little's Law</td>
+<td>exam question 2 <span class="cite">p.61</span></td>
+</tr>
+<tr>
+<td>Choose between POSIX I/O, libaio, io_uring and SPDK</td>
+<td>exam question 3 <span class="cite">p.61</span></td>
+</tr>
+</tbody>
+</table></div>
+<h2>2. The storage hierarchy</h2>
+<p>Each level down is larger, slower and cheaper <span class="cite">p.3</span>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Latency</th>
+<th>Capacity</th>
+<th>Managed by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Registers</td>
+<td>1 cycle</td>
+<td>16 x 8 B</td>
+<td>hardware</td>
+</tr>
+<tr>
+<td>L1 (I and D)</td>
+<td>~4 cycles</td>
+<td>32 KB each</td>
+<td>hardware</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>~10 cycles</td>
+<td>256 KB</td>
+<td>hardware</td>
+</tr>
+<tr>
+<td>L3 / LLC</td>
+<td>~30–60 cycles</td>
+<td>10s of MB</td>
+<td>hardware</td>
+</tr>
+<tr>
+<td>DRAM</td>
+<td>~100–200 cycles / 60 ns</td>
+<td>GB–TB</td>
+<td>hardware ↔ software</td>
+</tr>
+<tr>
+<td>SSD / HDD</td>
+<td>µs–ms</td>
+<td>TBs</td>
+<td>software</td>
+</tr>
+</tbody>
+</table></div>
+<p class="cite">pp.6–8</p>
+<p>We do not write code to move data into registers or caches, but we do for moving data between memory and persistent storage <span class="cite">p.8</span>.
+Data moves in different units: 4–8 B words into registers, 64 B cache lines between caches, and pages of typically 4 KB between memory and disk <span class="cite">p.10</span>.
+Persistent storage can itself be a hierarchy: SSD above HDD, or local disk above remote disk in a cluster <span class="cite">pp.4–5</span>.</p>
+<h3>2.1 Interconnects</h3>
+<p>HDDs use storage-specific buses such as IDE or SATA; modern SSDs use PCIe <span class="cite">p.9</span>.
+A PCIe link is made of lanes: x1 moves 1 bit per cycle, x2 two, x12 twelve <span class="cite">p.28</span>.</p>
+<h3>2.2 From one core to many sockets</h3>
+<p>A multicore CPU shares the L3 and main memory; a multi-socket machine has memory next to each CPU, and local memory access is faster than remote <span class="cite">pp.13–15</span>.</p>
+<h2>3. Why and when storage matters</h2>
+<p>Storage serves three purposes <span class="cite">p.16</span>:</p>
+<ul>
+<li><strong>Persistence</strong>: fault tolerance through logging and checkpointing; sequential access, write bandwidth matters.</li>
+<li><strong>Extension of main memory</strong>: swapping data out (Linux swap, LSM trees); mixed sequential and random, read and write.</li>
+<li><strong>Data exchange between processing steps</strong>: loose coupling (files in S3, Kafka); coarse-grained, mixed operations.</li>
+</ul>
+<p>Storage performance matters when its latency is a large share of response time, or when its access rate limits throughput <span class="cite">p.17</span>.
+To find out, emulate storage with no media cost using a RamFS in Linux <span class="cite">p.17</span>.</p>
+<h2>4. Hard disks</h2>
+<p>Platters spin under a head on an arm; tracks of the same diameter form a cylinder, tracks are made of blocks, and blocks of fixed-size sectors <span class="cite">p.19</span>.
+An HDD has 2–10 ms latency and 100s of MB/s bandwidth <span class="cite">p.19</span>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Cost</th>
+<th>What it is</th>
+<th>Typical</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Seek time</td>
+<td>move the arm to the track</td>
+<td>~1–20 ms</td>
+</tr>
+<tr>
+<td>Rotational delay</td>
+<td>wait for the block to rotate under the head</td>
+<td>~0–10 ms</td>
+</tr>
+<tr>
+<td>Transfer time</td>
+<td>read or write the block</td>
+<td>&lt;1 ms for 4 KB</td>
+</tr>
+</tbody>
+</table></div>
+<p class="cite">p.20</p>
+<p>With a = seek + rotation, 100 random blocks cost 100 x (a + transfer), but 100 sequential blocks cost a + 100 x transfer <span class="cite">p.21</span>.
+Sequential access is much faster than random access, and this trade-off appears in many places, not only HDDs <span class="cite">p.21</span>.</p>
+<h2>5. Flash SSDs</h2>
+<p>An SSD is a set of flash chips behind a controller with its own CPU and memory, offering a hard-disk-compatible API <span class="cite">p.22</span>.
+It has 10–100s of µs latency and several GB/s bandwidth, but needs several outstanding requests (10s or more) to reach that bandwidth because of internal parallelism over channels <span class="cite">p.22</span>.</p>
+<h3>5.1 The rules of flash</h3>
+<ul>
+<li>A unit cannot be overwritten before it is erased; the unit of write is smaller than the unit of erase <span class="cite">p.23</span>.</li>
+<li>Garbage collection frees unused blocks so they can be rewritten <span class="cite">p.23</span>.</li>
+<li>Write amplification = data physically written / data logically written ≥ 1 <span class="cite">p.23</span>.</li>
+<li>Wear leveling handles cells and blocks that become faulty over time <span class="cite">p.23</span>.</li>
+<li>Latency is unpredictable when a request is stuck behind garbage collection <span class="cite">p.23</span>.</li>
+</ul>
+<p>The disk controller maps logical to physical addresses, remaps bad blocks and caches data; a forced-write option ensures persistence <span class="cite">p.24</span>.
+In SSDs the flash translation layer (FTL) also handles garbage collection and wear leveling <span class="cite">p.24</span>.
+As generic block I/O, SSDs and HDDs are interchangeable: SSDs give high bandwidth and low latency at a higher price, HDDs the opposite <span class="cite">p.25</span>.</p>
+<h3>5.2 Opening up flash</h3>
+<p>Zoned Namespace SSDs (ZNS) expose zones that must be written sequentially and reset before rewrite; there is no GC within a zone, so write amplification is near zero and latency predictable <span class="cite">p.38</span>.
+Part of the FTL logic moves into the host (DBMS or file system) <span class="cite">p.38</span>.
+Computational storage moves work to the data: in-device filtering, scanning, decompression, or KV-SSDs that store key-value pairs instead of LBAs <span class="cite">p.39</span>.</p>
+<h2>6. NVMe</h2>
+<p>AHCI/SATA assumed a slow mechanical disk: 1 command queue of 32 commands and deep OS involvement; an HDD does ~100–200 IOPS <span class="cite">p.27</span>.
+A modern NVMe SSD does hundreds of thousands to millions of IOPS, so the software stack became the bottleneck <span class="cite">p.27</span>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>NVMe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Transport</td>
+<td>PCIe, point-to-point packets</td>
+</tr>
+<tr>
+<td>Queues</td>
+<td>64 K I/O queues of 64 K commands each</td>
+</tr>
+<tr>
+<td>Queue pair</td>
+<td>submission queue + completion queue in host memory</td>
+</tr>
+<tr>
+<td>Notification</td>
+<td>doorbell registers via memory-mapped I/O</td>
+</tr>
+<tr>
+<td>Interrupts</td>
+<td>MSI-X, one vector per queue, pinned to cores</td>
+</tr>
+<tr>
+<td>Typical setup</td>
+<td>admin queue + one queue pair per core, no locks</td>
+</tr>
+</tbody>
+</table></div>
+<p class="cite">p.29</p>
+<p>NVMe latency is below 10 µs, about 1000x lower than an HDD; PCIe 4.0 x4 gives ≈7 GB/s, 5.0 x4 ≈14 GB/s, 6.0 x4 ≈32 GB/s <span class="cite">p.30</span>.</p>
+<span class="math">L = λ · W   ⇒   queue depth = throughput × latency</span>
+<p class="cite">p.30</p>
+<h3>6.1 The cost of software</h3>
+<p>Device latency is ~10 µs, but a syscall plus interrupt-driven kernel path (copies, block layer, context switches) can cost as much or more <span class="cite">p.31</span>.
+Two options: make the kernel path cheaper with async APIs, or bypass the kernel with user-space drivers <span class="cite">p.31</span>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>API</th>
+<th>Style</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POSIX I/O</td>
+<td>synchronous</td>
+<td>fine for HDDs: no real parallelism</td>
+</tr>
+<tr>
+<td>libaio</td>
+<td>async</td>
+<td>user-space buffers, pinned by the kernel on each I/O</td>
+</tr>
+<tr>
+<td>io_uring</td>
+<td>async</td>
+<td>user-space buffers</td>
+</tr>
+<tr>
+<td>SPDK</td>
+<td>user space</td>
+<td>no file system</td>
+</tr>
+</tbody>
+</table></div>
+<p class="cite">p.32</p>
+<h3>6.2 Beyond one machine</h3>
+<p>NVMe-oF carries NVMe over a network (RDMA, TCP) and enables disaggregated flash pools (JBOF) <span class="cite">p.35</span>.
+CXL is a cache-coherent interconnect over the PCIe PHY; Type-3 devices are memory expanders that make compute, memory and storage appear as one machine <span class="cite">p.37</span>.
+CXL usages: Type 1 caching devices (CXL.io + CXL.cache), Type 2 accelerators with memory (adds CXL.mem), Type 3 memory buffers (CXL.io + CXL.mem) <span class="cite">p.36</span>.</p>
+<h2>7. OS view: file systems</h2>
+<p>Most applications rely on the OS, which gives reasonable performance for all apps but optimizes for none <span class="cite">p.33</span>.
+A DBMS may create its own hierarchy inside a few large files, or bypass the OS entirely (SPDK), but then duplicates OS features <span class="cite">p.33</span>.</p>
+<p>A file system provides disk management, naming, security and durability <span class="cite">p.34</span>.
+On disk: boot block, superblock, free-block bitmap, inode table and file blocks <span class="cite">p.47</span>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Superblock</td>
+<td>metadata of the file-system instance: sizes, offsets, type</td>
+</tr>
+<tr>
+<td>Bitmap</td>
+<td>1 bit per block: occupied or free (some use a B-tree)</td>
+</tr>
+<tr>
+<td>Inode table</td>
+<td>maps inode number → inode with the file's metadata</td>
+</tr>
+<tr>
+<td>File blocks</td>
+<td>the data; 4 KB on most modern systems</td>
+</tr>
+</tbody>
+</table></div>
+<p class="cite">pp.48–51</p>
+<p>Reads do not hit the disk every time: data is cached in the buffer cache in main memory <span class="cite">p.53</span>.</p>
+<h2>8. Laying out data in files</h2>
+<p>Data in memory has pointers and implicit structure, so it must be serialized; the choices (text vs binary, seekable vs linear, compression, encryption) affect performance greatly <span class="cite">p.55</span>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>CSV</th>
+<th>Parquet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Encoding</td>
+<td>text, lines</td>
+<td>binary, page-based, columnar</td>
+</tr>
+<tr>
+<td>Metadata</td>
+<td>none</td>
+<td>rich</td>
+</tr>
+<tr>
+<td>Parse speed</td>
+<td>10s of MB/s, hard to parallelize</td>
+<td>&gt;100s of MB/s per core</td>
+</tr>
+<tr>
+<td>Access</td>
+<td>linear</td>
+<td>direct column access, pages</td>
+</tr>
+</tbody>
+</table></div>
+<p class="cite">pp.56–57</p>
+<p>Parquet focuses on compression on storage; Arrow is the in-memory columnar layout focused on access speed; loading means decoding and decompressing <span class="cite">p.58</span>.
+Systems parsing Parquet at very high rates spend a large share of compute on it; newer formats such as Vortex and BtrBlocks reduce but do not remove this <span class="cite">p.59</span>.</p>
+<h2>9. Exercises</h2>
+<p>These are the deck's exam-style questions <span class="cite">p.61</span>; answer them before opening the lesson.</p>
+<ol class="examq">
+<li><strong>Argue.</strong> True or false: with the advent of flash, Linux retired the block device interface.</li>
+<li><strong>Explain.</strong> Reading 100 MB in 4 KB sequential pages: how long on a SATA-II HDD vs a PCIe 5 x4 SSD? Explain your thinking.</li>
+<li><strong>Argue.</strong> True or false: io_uring allows asynchronous disk access with buffers located in kernel space.</li>
+<li><strong>Argue.</strong> Do applications need fundamentally different interfaces for local and remote storage? Why or why not?</li>
+</ol>
+<p>Bring your answers to the chat and I'll grade them the way an examiner would.</p>
+<h2>10. Quick check</h2>
+<div class="quiz" data-answer="1">
+<p class="q">Which unit moves between main memory and disk?</p>
+<button class="opt">A 64 B cache line</button><button class="opt">A page of one or more disk blocks, typically 4 KB</button><button class="opt">A 4–8 B word</button>
+<p class="why">Pages of typically 4 KB move between memory and disk <span class="cite">p.10</span>.</p></div>
+
+<div class="quiz" data-answer="0">
+<p class="q">Why does an NVMe SSD at queue depth 1 not reach its bandwidth?</p>
+<button class="opt">Its internal parallelism needs many outstanding requests</button><button class="opt">PCIe only allows one request at a time</button><button class="opt">Flash must be erased before every read</button>
+<p class="why">Several outstanding requests (10s or more) are required for high bandwidth <span class="cite">pp.22, 30</span>.</p></div>
+
+<div class="quiz" data-answer="1">
+<p class="q">Which option bypasses the kernel entirely?</p>
+<button class="opt">io_uring</button><button class="opt">SPDK</button><button class="opt">POSIX read()</button>
+<p class="why">SPDK runs in user space with no file system <span class="cite">p.32</span>.</p></div>
+<h2>11. Further reading</h2>
+<p>Slides: Lecture 01 Storage, pp.1–61. Practice: lesson 0001 and practice lesson 0008. Reference: numbers to know, glossary, slide checklist.</p>
+<footer>Something unclear? Ask me in chat. Say “I don’t get X” and I’ll explain it again, starting from what X builds on.</footer>
+<footer class="site-footer">
+    <a href="/ws26-27/">&larr; All WS 26/27 courses</a> &middot;
+    <a href="/">minhh.systems</a>
+</footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script>
+(function () {
+  if (!window.mermaid) return;
+  var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'default' });
+  mermaid.run({ querySelector: '.mermaid' }).catch(function (e) { console.error('mermaid:', e); });
+})();
+</script>
+</body>
+</html>

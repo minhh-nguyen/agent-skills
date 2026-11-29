@@ -209,7 +209,8 @@ class Renderer:
                     f"<details><summary>Show answer</summary>{para(a)}</details></div>"
                 )
         else:
-            label, summary = ("Compute", "Show solution") if kind == "calc" else ("Code", "Show answer")
+            calc = "Exercise" if self.meta.get("practice") == "yes" else "Compute"
+            label, summary = (calc, "Show solution") if kind == "calc" else ("Code", "Show answer")
             for it in items(body):
                 t = tagged(it, "Q", "S", "N")
                 if not t.get("Q") or not t.get("S"):
@@ -349,8 +350,10 @@ def body_html(r: Renderer, text: str, recall_body: list[str]) -> str:
 def render(src: Path) -> tuple[str, Path, Renderer]:
     meta, text = parse_front_matter(src.read_text(encoding="utf-8"))
     kind = meta.get("kind", "lesson")
-    if kind not in ("lesson", "cheat"):
-        raise SourceError("kind must be lesson or cheat")
+    if kind not in ("lesson", "cheat", "page"):
+        raise SourceError("kind must be lesson, cheat or page")
+    if kind == "page" and not meta.get("out"):
+        raise SourceError("a page needs 'out' (e.g. lectures/01-storage.html)")
     for k in ("course", "lecture", "topic", "title"):
         if not meta.get(k):
             raise SourceError(f"front matter needs '{k}'")
@@ -409,6 +412,17 @@ def render(src: Path) -> tuple[str, Path, Renderer]:
             )
         tail += f"\n<footer>{meta.get('footer') or FOOTER + footer_next}</footer>"
         scripts = ("\n" + chrome.MERMAID_INIT if mm else "") + f'\n<script src="{assets}/quiz.js"></script>'
+    elif kind == "page":
+        # lecture notes, practice lessons, references: free layout, no counts
+        crumbs = [f'<a href="{home}">{course}</a>', inline(meta.get("section", "Notes"))]
+        win = meta.get("win", "")
+        head = (
+            f'<nav class="crumbs">{" · ".join(crumbs)}</nav>\n<h1>{inline(meta["title"])}</h1>\n'
+            f'<p class="subtitle">{inline(meta.get("subtitle", ""))}</p>\n\n'
+            + (f'<div class="win"><strong>After this page</strong>\n{inline(win)}</div>\n\n' if win else "")
+        )
+        page_title, tail = meta["title"], f"\n<footer>{meta.get('footer') or FOOTER}</footer>"
+        scripts = f'\n<script src="{assets}/quiz.js"></script>'
     elif src.stem == "index":
         head = f'<h1>{inline(meta["title"])}</h1>\n\n'
         page_title, tail, scripts = meta["title"], "", ""
@@ -428,6 +442,8 @@ def render(src: Path) -> tuple[str, Path, Renderer]:
     page = (SKILL / "assets" / "templates" / "page.html").read_text(encoding="utf-8")
     page = page.replace("{{title}}", re.sub(r"<[^>]+>", "", page_title))
     page = page.replace("{{scripts}}", scripts).replace("{{main}}", head + body + tail)
+    if kind == "page":
+        page = chrome.add_mindmap(page)
     header = site / "template" / "header.html" if site else None
     if header:
         url = "/" + out_path.relative_to(site).as_posix()
@@ -456,6 +472,8 @@ def output_path(src: Path, meta: dict[str, str], kind: str) -> tuple[Path, Path,
 
 def check(r: Renderer, kind: str, page: str) -> list[str]:
     """Return violations of the counts in SKILL.md / references/source-format.md; empty means OK."""
+    if kind == "page":
+        return []
     if kind != "lesson":
         # the chrome's two theme scripts are on every page; anything else is a violation
         extra = page.count("<script") - page.count(chrome.THEME_JS.strip()) - 1
@@ -466,8 +484,11 @@ def check(r: Renderer, kind: str, page: str) -> list[str]:
         want = {k: (20, 20) for k in ("mcq", "tf", "whatis", "calc", "exam")}
         if c["code"] not in (0, 10, 20):
             problems.append(f"code: {c['code']} items, need 0, 10 or 20")
+    elif r.meta.get("practice") == "yes":
+        # practice courses (e.g. a language course) ask only exercises, never theory
+        want = {"tf": (0, 0), "whatis": (0, 0), "calc": (40, 40), "exam": (8, 8)}
     else:
-        want = {"tf": (8, 10), "whatis": (8, 8), "calc": (5, 5), "exam": (4, 4)}
+        want = {"tf": (16, 20), "whatis": (16, 16), "calc": (10, 10), "exam": (8, 8)}
     for k, (lo, hi) in want.items():
         if not lo <= c[k] <= hi:
             problems.append(f"{k}: {c[k]} items, need {lo}-{hi}")
@@ -482,8 +503,8 @@ def check(r: Renderer, kind: str, page: str) -> list[str]:
             problems.append(
                 f"sections: {len(r.sections)}, need 5-6 (the mind map gets too wide)"
             )
-        if c["mcq"] < 2 * 5:
-            problems.append(f"mcq: {c['mcq']}, need 2 per keyword section (5-6 sections)")
+        if c["mcq"] < 4 * 5:
+            problems.append(f"mcq: {c['mcq']}, need 4 per keyword section (5-6 sections)")
     mcq_answers = r.answers[: c["mcq"]]
     if mcq_answers and len(set(mcq_answers)) == 1:
         problems.append("mcq: the correct option is always in the same position")
@@ -493,13 +514,9 @@ def check(r: Renderer, kind: str, page: str) -> list[str]:
 # ---- one command per lesson ------------------------------------------------------------------
 def scaffold(site: Path, course: str, lecture: str, slug: str, topic: str) -> tuple[Path, Path]:
     """Write the lesson and cheat-sheet sources, front matter filled in, bodies to be completed."""
-    folders = sorted(site.glob(f"src/*/{course}"))
-    if not folders:
-        raise SourceError(f"no src/<term>/{course}/ under {site}; create the course with template/new-course.sh")
-    src_dir = folders[-1]
+    src_dir, course_dir, name = course_folders(site, course)
     if not re.fullmatch(r"[a-z0-9-]+", slug):
         raise SourceError(f"slug must be kebab-case: {slug!r}")
-    course_dir = site / src_dir.relative_to(site / "src")
     taken = [*src_dir.glob("[0-9]*.md"), *course_dir.glob("lessons/[0-9]*.html")]
     number = f"{max((int(p.name[:4]) for p in taken), default=0) + 1:04d}"
     lec = lecture.zfill(2)
@@ -507,16 +524,13 @@ def scaffold(site: Path, course: str, lecture: str, slug: str, topic: str) -> tu
     if cheat.exists() or any(p.stem[5:] == slug for p in taken):
         raise SourceError(f"{slug!r} already exists in {src_dir}; edit that source instead")
 
-    name = course.split("/")[0].upper()
-    for old in sorted(src_dir.glob("[0-9]*.md")):
-        found = re.search(r"^course: (.+)$", old.read_text(encoding="utf-8"), re.M)
-        name = found.group(1) if found else name
     notes = course_dir / "NOTES.md"
-    bank = notes.is_file() and "bank: 20" in notes.read_text(encoding="utf-8")
+    notes_text = notes.read_text(encoding="utf-8") if notes.is_file() else ""
+    bank, practice = "bank: 20" in notes_text, "practice: yes" in notes_text
     values = {"course": name, "lecture": lec, "topic": topic, "deck": f"L{lec}", "lesson": number}
     values |= {"cheat": f"{cheat.stem}.html", "lesson_file": f"{lesson.stem}.html"}
 
-    for target, template in ((lesson, "lesson.md"), (cheat, "cheat.md")):
+    for target, template in ((lesson, "practice.md" if practice else "lesson.md"), (cheat, "cheat.md")):
         text = (SKILL / "assets" / "templates" / template).read_text(encoding="utf-8")
         head, body = text[4:].split("\n---\n", 1)
         meta = dict(line.split(": ", 1) for line in head.splitlines())
@@ -530,36 +544,140 @@ def scaffold(site: Path, course: str, lecture: str, slug: str, topic: str) -> tu
 
 
 def add_to_index(course_dir: Path, meta: dict[str, str], lesson: str) -> None:
-    """Append the lesson to the first table of the course index that lists lessons."""
+    """Append the lesson to the index's Lessons table and its cheat sheet to the Cheat sheets table."""
     index = course_dir / "index.html"
     if not index.is_file():
         warn(f"{course_dir.name} has no index.html: add the link by hand to its index.md under src/")
         return
+    number, lec, cheat = lesson[:4], meta["lecture"], meta.get("cheat", "")
+    link = f'<a href="lessons/{lesson}.html">'
+    cells = {
+        "#": lec,
+        "lecture": inline(meta["topic"]),
+        "lesson": f"{link}{number}</a>",
+        "cheat sheet": f'<a href="cheat-sheets/{cheat}">L{lec}</a>',
+        "type": "Lesson",
+        "page": f"{link}{number} · {inline(meta['topic'])}</a>",
+        "details": f"Lecture {lec}",
+    }
+    tables = [(f"lessons/{lesson}.html", r'href="lessons/')]
+    if cheat:
+        tables.append((f"cheat-sheets/{cheat}", r'href="(?:cheat-sheets|reference)/l\d'))
     text = index.read_text(encoding="utf-8")
-    if f'lessons/{lesson}.html"' in text:
-        return
-    for table in re.finditer(r"<table[^>]*>.*?</table>", text, re.S):
-        if 'href="lessons/' not in table.group(0):
+    for target, marker in tables:
+        if f'{target}"' in text:
             continue
-        number, lec, cheat = lesson[:4], meta["lecture"], meta.get("cheat", "")
-        link = f'<a href="lessons/{lesson}.html">'
-        cells = {
-            "#": lec,
-            "lecture": inline(meta["topic"]),
-            "lesson": f"{link}{number}</a>",
-            "cheat sheet": f'<a href="cheat-sheets/{cheat}">L{lec}</a>' if cheat else "",
-            "type": "Lesson",
-            "page": f"{link}{number} · {inline(meta['topic'])}</a>",
-            "details": f"Lecture {lec}",
-        }
+        table = next((m for m in re.finditer(r"<table[^>]*>.*?</table>", text, re.S) if re.search(marker, m.group(0))), None)
+        if not table:
+            warn(f"no table with {marker} in {index}: add {target} by hand")
+            continue
+        if target.startswith("cheat"):
+            cells |= {"type": "Cheat sheet", "page": f'<a href="{target}">L{lec} · {inline(meta["topic"])}</a>'}
         headings = re.findall(r"<th[^>]*>(.*?)</th>", table.group(0), re.S)
         row = "".join(f"<td>{cells.get(h.strip().lower(), inline(meta.get('subtitle', '')))}</td>" for h in headings)
         end = table.group(0).rfind("</tbody>")
         at = table.start() + (end if end >= 0 else table.group(0).rfind("</table>"))
-        index.write_text(text[:at] + f"<tr>{row}</tr>\n" + text[at:], encoding="utf-8")
-        print(f"added to {index}")
+        text = text[:at] + f"<tr>{row}</tr>\n" + text[at:]
+        print(f"added {target} to {index}")
+    index.write_text(text, encoding="utf-8")
+
+
+PAGE_KINDS = {  # type -> (template, section heading, source name, output path, index label)
+    "lecture": ("page-lecture.md", "Lectures", "lec{lec}-{slug}.md", "lectures/{lec}-{slug}.html", "Lecture {lec}"),
+    "practice": ("page-practice.md", "Practice lessons", "{num}-{slug}.md", "lessons/{num}-{slug}.html", "Lesson {num}"),
+    "reference": ("page-reference.md", "Reference", "ref-{slug}.md", "reference/{slug}.html", "Reference"),
+}
+
+
+def course_folders(site: Path, course: str) -> tuple[Path, Path, str]:
+    """(source folder, course folder, course name as the existing sources spell it)."""
+    folders = sorted(site.glob(f"src/*/{course}"))
+    if not folders:
+        raise SourceError(f"no src/<term>/{course}/ under {site}; create the course with template/new-course.sh")
+    src_dir = folders[-1]
+    name = course.split("/")[0].upper()
+    for old in sorted(src_dir.glob("[0-9]*.md")):
+        found = re.search(r"^course: (.+)$", old.read_text(encoding="utf-8"), re.M)
+        name = found.group(1) if found else name
+    return src_dir, site / src_dir.relative_to(site / "src"), name
+
+
+def scaffold_page(site: Path, course: str, kind: str, slug: str, title: str, lecture: str = "") -> Path:
+    """Write a lecture, practice-lesson or reference source from its template, front matter filled in."""
+    if kind not in PAGE_KINDS:
+        raise SourceError(f"page type must be one of {', '.join(PAGE_KINDS)}")
+    if not re.fullmatch(r"[a-z0-9-]+", slug):
+        raise SourceError(f"slug must be kebab-case: {slug!r}")
+    if kind == "lecture" and not lecture:
+        raise SourceError("a lecture page needs its lecture number")
+    src_dir, course_dir, name = course_folders(site, course)
+    template, section, src_name, out, _ = PAGE_KINDS[kind]
+    taken = [*src_dir.glob("[0-9]*.md"), *course_dir.glob("lessons/[0-9]*.html")]
+    num = f"{max((int(p.name[:4]) for p in taken), default=0) + 1:04d}"
+    lec = lecture.zfill(2) if lecture else ""
+    target = src_dir / src_name.format(lec=lec, slug=slug, num=num)
+    if target.exists():
+        raise SourceError(f"{target.name} already exists; edit it instead")
+    text = (SKILL / "assets" / "templates" / template).read_text(encoding="utf-8")
+    head, body = text[4:].split("\n---\n", 1)
+    meta = dict(line.split(": ", 1) for line in head.splitlines())
+    meta.update(course=name, topic=title, out=out.format(lec=lec, slug=slug, num=num),
+                title=f"Lecture {lec} — {title}" if kind == "lecture" else title)
+    if lec:
+        meta["lecture"] = lec
+    target.write_text("---\n" + "".join(f"{k}: {v}\n" for k, v in meta.items()) + "---\n" + body, encoding="utf-8")
+    return target
+
+
+def add_page_to_index(course_dir: Path, meta: dict[str, str]) -> None:
+    """Append a page to the index table under its section heading (Lectures, Practice lessons, Reference)."""
+    index = course_dir / "index.html"
+    if not index.is_file():
+        warn(f"{course_dir.name} has no index.html: add {meta['out']} by hand to its index.md under src/")
         return
-    warn(f"no lesson table in {index}: add the link by hand")
+    text = index.read_text(encoding="utf-8")
+    out = meta["out"]
+    if f'href="{out}"' in text:
+        return
+    section = meta.get("section", "")
+    head = re.search(rf"<h2[^>]*>\s*{re.escape(section)}\s*</h2>", text)
+    table = re.compile(r"<table[^>]*>.*?</table>", re.S).search(text, head.end()) if head else None
+    if not table:
+        warn(f"no '{section}' table in {index}: add {out} by hand")
+        return
+    kind = next((k for k, v in PAGE_KINDS.items() if v[1] == section), "reference")
+    num = Path(out).name[:4]
+    label = PAGE_KINDS[kind][4].format(lec=meta.get("lecture", ""), num=num)
+    title = re.sub(r"^Lecture \d+ — ", "", meta["title"])
+    sub = meta.get("subtitle", "").removeprefix("One win: ")
+    row = f'<tr><td>{label}</td><td><a href="{out}">{inline(title)}</a></td><td>{inline(sub)}</td><td></td></tr>\n'
+    at = table.end() - len("</table>")
+    index.write_text(text[:at] + row + text[at:], encoding="utf-8")
+    print(f"added {out} to {index}")
+
+
+def glossary(site: Path, course: str) -> Path:
+    """Write ref-glossary.md: every keyword of the course's lessons, with its definition and slide."""
+    src_dir, _, name = course_folders(site, course)
+    out = ["---", "kind: page", "section: Reference", f"course: {name}", "lecture: all", "topic: Glossary",
+           "title: Glossary", "subtitle: Every keyword of the lessons with its definition and slide, grouped by lecture.",
+           "out: reference/glossary.html", "---", ""]
+    n = 0
+    for src in sorted(src_dir.glob("[0-9][0-9][0-9][0-9]-*.md")):
+        meta, text = parse_front_matter(src.read_text(encoding="utf-8"))
+        rows = []
+        for block in re.findall(r"```keywords\n(.*?)```", text, re.S):
+            for line in filter(str.strip, block.splitlines()):
+                f = fields(line, 4, 5, "keywords")
+                cite = re.sub(r"\[\[(pp?\.)", rf"[[L{meta.get('lecture', '')} \1", f[3])  # cross-deck page
+                rows.append(f"| {f[1]}{' (' + f[2] + ')' if f[2] else ''} | {cite} |")
+        if rows:
+            n += 1
+            out += [f"## {n}. Lecture {meta.get('lecture', '')} · {meta.get('topic', src.stem)}", "",
+                    "| Term | Definition |", "| --- | --- |", *rows, ""]
+    target = src_dir / "ref-glossary.md"
+    target.write_text("\n".join(out), encoding="utf-8")
+    return target
 
 
 def write_page(src: Path, check_only: bool = False, output: Path | None = None) -> tuple[int, Renderer, Path]:
@@ -576,10 +694,24 @@ def write_page(src: Path, check_only: bool = False, output: Path | None = None) 
     return (1 if problems else 0), r, out_path
 
 
+def copy_assets(assets: Path) -> None:
+    """Give a course the skill's stylesheet and quiz script if it has none yet."""
+    assets.mkdir(parents=True, exist_ok=True)
+    for name in ("style.css", "quiz.js"):
+        if not (assets / name).exists():
+            shutil.copyfile(SKILL / "assets" / name, assets / name)
+
+
 def build(src: Path, check_only: bool = False, output: Path | None = None) -> int:
     """Render one source. A lesson also gets its cheat sheet, course assets and index row."""
     code, r, out_path = write_page(src, check_only, output)
     meta = r.meta
+    if meta.get("kind") == "page" and not (output or check_only):
+        course_dir = output_path(src, meta, "page")[1]
+        if chrome.find_site(src.resolve()):
+            copy_assets(course_dir / meta.get("assets", "assets"))
+            add_page_to_index(course_dir, meta)
+        return code
     if meta.get("kind", "lesson") != "lesson" or output or src.stem == "index":
         return code
     cheat = src.with_name(Path(meta["cheat"]).stem + ".md") if meta.get("cheat") else None
@@ -588,11 +720,7 @@ def build(src: Path, check_only: bool = False, output: Path | None = None) -> in
     if check_only or chrome.find_site(src.resolve()) is None:
         return code
     course_dir = out_path.parent.parent
-    assets = course_dir / meta.get("assets", "assets")
-    assets.mkdir(parents=True, exist_ok=True)
-    for name in ("style.css", "quiz.js"):
-        if not (assets / name).exists():
-            shutil.copyfile(SKILL / "assets" / name, assets / name)
+    copy_assets(course_dir / meta.get("assets", "assets"))
     add_to_index(course_dir, meta, src.stem)
     return code
 
@@ -601,12 +729,22 @@ def main() -> int:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    ap.add_argument("source", nargs="+", help='a source file, or: new <course> <lecture> <slug> "<Topic>"')
+    ap.add_argument("source", nargs="+", help='a source file; new <course> <lecture> <slug> "<Topic>"; page <course> <lecture|practice|reference> <slug> "<Title>" [<lecture>]; glossary <course>')
     ap.add_argument("-o", "--output", type=Path, help="override the derived output path")
     ap.add_argument("--check", action="store_true", help="validate only, write nothing")
     ap.add_argument("--site", type=Path, default=Path.home() / "repo" / "minhh-nguyen.github.io")
     args = ap.parse_args()
     try:
+        if args.source[0] == "page":
+            if len(args.source) not in (5, 6):
+                ap.error('page needs: <course> <lecture|practice|reference> <slug> "<Title>" [<lecture>]')
+            print(f"fill in {scaffold_page(args.site.expanduser().resolve(), *args.source[1:])}")
+            return 0
+        if args.source[0] == "glossary":
+            if len(args.source) != 2:
+                ap.error("glossary needs: <course>")
+            print(f"wrote {glossary(args.site.expanduser().resolve(), args.source[1])}; build it like any source")
+            return 0
         if args.source[0] == "new":
             if len(args.source) != 5:
                 ap.error('new needs: <course> <lecture> <slug> "<Topic>"')

@@ -35,7 +35,7 @@ ICON = '<link rel="icon" href="/assets/favicon.ico">\n'
 ICON_RE = re.compile(r'[ \t]*<link[^>]+rel="icon"[^>]*>\n?')
 OLD_CSS = re.compile(r'[ \t]*<link[^>]+href="(?:[^"]*/)?(?:course|components|style)\.css[^"]*"[^>]*>\n?')
 OLD_JS = re.compile(r'[ \t]*<script[^>]+src="(?:[^"]*/)?(?:course|bq|quiz)\.js[^"]*"[^>]*></script>\n?')
-THEME_JS_RE = re.compile(r'[ \t]*<script[^>]+src="/assets/theme\.js"[^>]*></script>\n?')
+THEME_JS_RE = re.compile(r'[ \t]*<script[^>]+src="/assets/theme\.js[^"]*"[^>]*></script>\n?')
 HEADER = re.compile(r'\n?<header class="site-header">.*?</header>\n?', re.S)
 FOOTER = re.compile(r'\n?<footer class="site-footer">.*?</footer>\n?', re.S)
 
