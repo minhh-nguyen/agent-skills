@@ -603,3 +603,27 @@ dl.kw dd ul.kwb li { margin: 0.12rem 0; }
 .level.focus i.on { background: var(--accent); border-color: var(--accent); }
 .card, .card:hover { text-decoration: none; }
 .recall[data-recall] { columns: auto; }
+
+/* slide figures redrawn as Mermaid diagrams (```figure blocks) */
+figure.fig {
+    margin: 1.2rem 0;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 0.8rem;
+    overflow-x: auto;
+}
+figure.fig pre.mermaid {
+    margin: 0;
+    background: transparent;
+    text-align: center;
+}
+figure.fig svg {
+    max-width: 100%;
+    height: auto;
+}
+figure.fig figcaption {
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+    text-align: center;
+}

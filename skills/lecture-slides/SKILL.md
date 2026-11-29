@@ -76,9 +76,10 @@ Do not generate a lesson while the mission still contains placeholders.
    `MISSION.md`, `NOTES.md`, `RESOURCES.md`. If the folder is missing or a placeholder remains, run
    the setup interview first. If the course or deck is unclear, ask before generating.
 2. **Retrieve the deck cheaply.** Follow
-   [`references/lecture-materials.md`](references/lecture-materials.md): course index → the deck's
-   page-tagged text sidecar → PDF pages only for figures and formulas. Never load a whole PDF; never
-   read a textbook sidecar. Note the page number for every fact.
+   [`references/lecture-materials.md`](references/lecture-materials.md): the user's Markdown in
+   `raw/<course>/` of the site repo comes first and replaces the sidecar and the PDF; only without
+   it: course index → the deck's page-tagged text sidecar → PDF pages only for figures and formulas.
+   Never load a whole PDF; never read a textbook sidecar. Note the page number for every fact.
 3. **Create the sources:** `uv run ~/.claude/skills/lecture-slides/scripts/render.py new <course> <lecture> <slug> "<Topic>"`
    (it picks the number, fills the front matter and writes every section).
 4. **Fill them in,** following [`references/source-format.md`](references/source-format.md): read that
@@ -106,6 +107,8 @@ Do not generate a lesson while the mission still contains placeholders.
   language course) asks exercises only, no theory: 4 usage MCQs per section, 40 exercises (gap fill,
   word order, translation), 8 writing tasks, no True/False or What-is; `new` then uses
   `assets/templates/practice.md`.
+- A slide that is a diagram (an SM, a memory hierarchy, a pipeline, a timeline) is redrawn as a
+  ` ```figure ` block (Mermaid source, a few hundred bytes), never as a copied image.
 - Every factual sentence carries a `[[p.N]]` citation. Never invent a number, page, or formula.
 - Output HTML comes only from `scripts/render.py`; no hand-written HTML, CSS, or JS. Pages that are
   not decks get the shared header, theme and stylesheet from `scripts/chrome.py`.

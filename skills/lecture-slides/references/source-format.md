@@ -37,6 +37,7 @@ multi-line items split by a blank line:
 | `code` | `Q:` / `S:` for "read the code" |
 | `exam` | `Explain why \| question` (verb first) |
 | `math` | one formula per line |
+| `figure` | first line: caption with its `[[p.N]]`; the rest: Mermaid source (`flowchart`, `block-beta`, `sequenceDiagram`, `xychart-beta`) redrawing a slide figure: units, arrows, numbers |
 
 `[easy] ` / `[hard] ` before a question adds a badge. A literal `|` is `\|`. Multi-line code in a field
 is `<pre>…</pre>` on one line with newlines as `&#10;`. The mind map, keyword strip, breadcrumb, header

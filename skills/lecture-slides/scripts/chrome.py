@@ -161,7 +161,7 @@ LIST_MAP = re.compile(r'<div class="mm">(?:(?!</div>).)*?<ul>(?:(?!</div>).)*</d
 
 def add_mindmap(page: str) -> str:
     """Give a hand-written page a Mermaid mind map: from its list mind map, else its headings."""
-    if 'class="mermaid"' in page:
+    if 'class="mm-canvas"' in page:
         return page
     old = LIST_MAP.search(page)
     parser = _Outline(("li",) if old else ("h1", "h2", "h3"))

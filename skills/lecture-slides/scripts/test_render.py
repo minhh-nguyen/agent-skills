@@ -35,6 +35,29 @@ class Syntax(unittest.TestCase):
         self.assertIn("q(z | x)", page)
         self.assertIn("why | so", page)
 
+    def test_figure_is_a_mermaid_diagram_with_caption(self):
+        page, _ = build(fenced("figure", "One SM [[p.15]]\nflowchart TB\n  A[Warp scheduler] --> B[Cores & <regs>]"))
+        self.assertIn('<figure class="fig"><pre class="mermaid">flowchart TB\n  A[Warp scheduler] --&gt; B[Cores &amp; &lt;regs&gt;]</pre>', page)
+        self.assertIn('p.15</span></figcaption>', page)
+
+    def test_figure_keeps_the_mind_map_and_loads_mermaid_once(self):
+        head = "---\nkind: page\ncourse: C\nlecture: 02\ntopic: M\ntitle: T\nout: lectures/02-m.html\n---\n\n"
+        body = "## 1. A\n\n" + fenced("figure", "Cap\nflowchart LR\n  a --> b") + "\n## 2. B\n\ntext\n"
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d) / "lec02-m.md"
+            src.write_text(head + body, encoding="utf-8")
+            page, _, _ = render.render(src)
+        self.assertIn("mm-canvas", page)
+        self.assertEqual(page.count("mermaid.min.js"), 1)
+
+    def test_cheat_sheet_figure_loads_mermaid(self):
+        head = "---\nkind: cheat\ncourse: C\nlecture: 02\ntopic: M\ntitle: T\n---\n\n"
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d) / "l02-m.md"
+            src.write_text(head + fenced("figure", "Cap\nflowchart LR\n  a --> b"), encoding="utf-8")
+            page, _, _ = render.render(src)
+        self.assertEqual(page.count("mermaid.min.js"), 1)
+
     def test_multiline_pre(self):
         page, _ = build(fenced("whatis", "<pre>a &lt; b;&#10;c &amp;= 1;</pre> | ok"))
         self.assertIn("<pre>a &lt; b;&#10;c &amp;= 1;</pre>", page)

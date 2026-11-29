@@ -36,7 +36,7 @@ import chrome
 MD_EXT = ["tables", "sane_lists"]
 CITE_RE = re.compile(r"\[\[(pp?\.[^\]]+)\]\]")
 FENCE_RE = re.compile(
-    r"^```(keywords|mcq|tf|whatis|calc|code|steps|exam|recall|math)[ \t]*\n(.*?)^```[ \t]*$",
+    r"^```(keywords|mcq|tf|whatis|calc|code|steps|exam|recall|math|figure)[ \t]*\n(.*?)^```[ \t]*$",
     re.S | re.M,
 )
 EXAM_CLOSING = (
@@ -298,6 +298,13 @@ class Renderer:
             return self.exam_block(body)
         if kind == "recall":
             return "@@RECALL@@"  # filled after all keywords are known
+        if kind == "figure":
+            # first line = caption, rest = Mermaid source; Mermaid reads textContent, so escaping is safe
+            caption, _, diagram = body.partition("\n")
+            return (
+                f'<figure class="fig"><pre class="mermaid">{html.escape(diagram.strip(), quote=False)}</pre>'
+                f"<figcaption>{inline(caption.strip())}</figcaption></figure>"
+            )
         if kind == "math":
             return f'<span class="math">{"      ".join(l.strip() for l in body.splitlines() if l.strip())}</span>'
         raise SourceError(kind)
@@ -444,6 +451,9 @@ def render(src: Path) -> tuple[str, Path, Renderer]:
     page = page.replace("{{scripts}}", scripts).replace("{{main}}", head + body + tail)
     if kind == "page":
         page = chrome.add_mindmap(page)
+    if 'class="mermaid"' in page and chrome.MERMAID_CDN not in page:
+        end = page.rfind("</body>")
+        page = page[:end] + chrome.MERMAID_INIT + "\n" + page[end:]
     header = site / "template" / "header.html" if site else None
     if header:
         url = "/" + out_path.relative_to(site).as_posix()

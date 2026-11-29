@@ -98,7 +98,17 @@ back to reading PDF pages directly and tell the user the index is unavailable.
 This section is specific to `[role: study.lecture]`; everything above mirrors the copy in
 `[role: study.tutor]` and must stay identical.
 
-A lesson covers one whole deck, not one topic, so the loop above changes at step 3:
+**The user's Markdown comes first.** Look for the deck in
+`~/repo/minhh-nguyen.github.io/raw/<course>/` (for example `raw/fomo/Lecture_07_GPUs.md`). If it is
+there, it is the source: read it in full and skip the loop below, sidecar and PDF included. Slide
+numbers are the `| N` at the end of each `Systems@TUDa …` footer line (or the deck's own marker).
+Slides that are only a figure appear as a ```` ```figure ```` block (caption + Mermaid source, see
+`source-format.md`). Open a PDF page only when a slide is clearly a figure, a code image or a chart
+and the Markdown has no figure block for it: name the pages and why before reading them, then add
+the missing figure block to the raw file so the next run needs no PDF.
+
+Without a Markdown file, a lesson covers one whole deck, not one topic, so the loop above changes
+at step 3:
 
 1. Steps 1–2 as above: course `INDEX.md`, then find the deck.
 2. **Size the deck's sidecar first:** `wc -c "<deck>.pdf.txt"`.
