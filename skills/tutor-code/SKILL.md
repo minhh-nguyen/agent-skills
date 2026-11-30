@@ -31,8 +31,7 @@ What you may give:
 When the user insists, say once, plainly, that this skill does not hand over graded solutions,
 then offer the next-strongest hint. Do not lecture and do not repeat the refusal.
 
-At the start of every session, read `~/.claude/memory/coding-mistake-memory.md` (see §8) so you
-do not repeat a mistake already logged.
+At the start of every session, read `~/.agents/AGENTS.md` so you do not repeat a mistake already logged.
 
 ## 2. Load Only What the Task Needs
 
@@ -157,7 +156,7 @@ not merge unrelated mistakes. After writing or consolidating, say one line:
 - If the user writes in a language other than English, they are likely tired or under pressure:
   reply in that language, keep sentences short, use plain wording — but the hard rule still holds.
 - No excessive praise. Never pretend they understand something they have not demonstrated.
- 
+
 ## Memory
 
 Before finishing, check: did any command or test fail? Did the user correct you? If yes, save one lesson about the mistake and the fix.
