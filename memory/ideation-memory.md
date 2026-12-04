@@ -1,7 +1,7 @@
 # Ideation Memory
 
-Last Updated: 2026-11-27
-Total Cycles: 3
+Last Updated: 2026-12-04
+Total Cycles: 4
 
 ## Index
 
@@ -22,6 +22,11 @@ Total Cycles: 3
 - io_uring experiments on macOS host | fundamental failure | `### io_uring experiments on macOS host`
 - Cross-cloud price comparison as main contribution | fundamental failure | `### Cross-cloud price comparison as main contribution`
 - Learned column-tiering policy | implementation-level prune | `### Learned column-tiering policy`
+- Request-priced compaction / write-side layout break-even for lakehouse tables | feasible | `### [Cycle 4] Request-Priced Compaction for Lakehouse Tables`
+- Cross-probe byte-range sharing for agent query bursts on object storage | feasible | `### [Cycle 4] Cross-Probe Byte-Range Sharing for Agent Bursts`
+- GPU data-movement playbook re-examined on unified-memory SoCs (Apple M-series) | feasible-conditional | `### [Cycle 4] Relational Operators on Unified-Memory SoCs`
+- Token-efficient result serialization / result budgets for LLM data agents | implementation-level prune | `### Token-efficient result transfer to LLM agents`
+- CXL / RDMA disaggregated-memory DB experiments on MacBook | fundamental failure (hardware) | `### CXL or RDMA experiments on MacBook`
 
 ## Feasible Directions
 
@@ -136,6 +141,44 @@ Total Cycles: 3
 - **Date Added**: 2026-11-26
 - **Last Updated**: 2026-11-26
 
+### [Cycle 4] Request-Priced Compaction for Lakehouse Tables
+
+- **Summary**: Write-side dual of the cycle 2 fetch planner. Compaction moves bytes once (GET+PUT+compute) to save requests on future reads; derive a closed-form break-even with c_req, c_byte, tier, early-deletion and target file size S*, and map where WAIR's stated assumption "S3 request costs are minor" fails (small files, Cool/Cold tiers, egress readers, merge-on-read delete files).
+- **Why Promising**: WAIR (SIGMOD'26) models CPU time only; AutoComp weighs file count vs compute GB-hours; Smart Compaction (2608.08639) lists cloud-pricing cost-benefit as future work and shows compaction can slow full scans (0.45x). Reuses cycle 2 cost model; Mac-feasible, GET/PUT/bytes exact from logs.
+- **Requirements**: pyiceberg, MinIO/moto, DuckDB, request logging; Azure tier prices (cycle 2); optional Azure TTFB calibration.
+- **Validation Plan**: sweep write patterns x read workload (frequency, selectivity) x tier; compare measured-optimal compaction decision and S* with the model; baselines Iceberg defaults, AutoComp MOOP, WAIR-style CPU-only rule, Smart Compaction threshold, oracle grid.
+- **Evidence**: Cycle 4 ELO winner, 1531 (N7 F9 R9 C9). Details: `~/.claude/research-report/direction-summary-data-movement-new-topics-2026-12-04.md`.
+- **Status**: proposed (awaiting user selection)
+- **Related Entries**: [Cycle 2] Tier-Aware Fetch Planning; Column-Granular Tiering
+- **Retrieval Tags**: lakehouse, Iceberg, compaction, small files, request pricing, file size, break-even, MacBook-feasible
+- **Date Added**: 2026-12-04
+- **Last Updated**: 2026-12-04
+
+### [Cycle 4] Cross-Probe Byte-Range Sharing for Agent Bursts
+
+- **Summary**: LLM agents issue bursts of redundant exploratory queries (agent-first vision 2509.00997: distinct sub-plans <10-20% of all across 50 attempts). On Parquet in object storage this becomes repeated GETs; measure byte-range redundancy and test a burst-window range union + shared range cache, planned with the cycle 2 cost model.
+- **Why Promising**: agent workloads are a fast-growing DB workload; object-store + $ framing of the redundancy is unmeasured (search found no paper); local LLM traces via MLX make it free on the Mac.
+- **Requirements**: MLX + local coder model, BIRD databases exported to Parquet on MinIO, DuckDB, request logging.
+- **Validation Plan**: GETs/bytes/$ per task vs per-query fetching and DuckDB's own cache; redundancy vs number of attempts.
+- **Evidence**: Cycle 4 rank 2, ELO 1500 (N7 F6 R8 C7). Pivoted from token-efficient result transfer (crowded).
+- **Status**: proposed
+- **Related Entries**: [Cycle 2] Tier-Aware Fetch Planning
+- **Retrieval Tags**: LLM agents, agentic speculation, shared scans, multi-query optimization, object storage, caching
+- **Date Added**: 2026-12-04
+- **Last Updated**: 2026-12-04
+
+### [Cycle 4] Relational Operators on Unified-Memory SoCs
+
+- **Summary**: GPU-DB data-movement work (ZipFlow, Vortex, tile decompression, SYCLDB) assumes PCIe is the bottleneck. On unified memory (Apple M-series) there is no transfer, but CPU and GPU share DRAM bandwidth; test when GPU or CPU+GPU decompress-filter-aggregate beats CPU-only DuckDB and whether compressing to save transfer still pays.
+- **Why Promising**: runs on the user's M5; relational ops on Apple UMA appear unstudied (prior: libumsh 2610.13125 generic UMA, Liu et al. TPDS'22 Jetson, FusionML for LLM ops).
+- **Requirements**: Metal kernels (C++/Swift), DuckDB baseline, bandwidth counters.
+- **Validation Plan**: roofline with shared bandwidth vs measured speedups for 3 operators.
+- **Evidence**: Cycle 4 rank 3, ELO 1469 (N5 F6 R6 C8). Risk: re-validation novelty; heavy kernel engineering.
+- **Status**: proposed (conditional)
+- **Retrieval Tags**: unified memory, Apple Silicon, Metal, GPU database, co-processing, compression
+- **Date Added**: 2026-12-04
+- **Last Updated**: 2026-12-04
+
 ### Seeds for a future cycle (not pursued this cycle — recorded, not scored)
 
 - **GPU-resident analytical storage engines via GPU io_uring**: cross-domain transfer of the GPU-direct io_uring pattern from LLM KV-cache serving (Tutti, arXiv:2605.03375) into GPU-accelerated OLAP buffer pools. Not scored — judged less feasible/aligned for this cycle's storage-engine/WAL focus; worth a dedicated cycle if the user's next goal shifts toward GPU-accelerated analytics.
@@ -172,6 +215,16 @@ Total Cycles: 3
 
 - **Failure type**: implementation-level prune — crowded learned-cache space; keep closed-form rule instead.
 - **Date**: 2026-11-26
+
+### Token-efficient result transfer to LLM agents
+
+- **Failure type**: implementation-level prune (crowded) — result-size budgeting for agentic text-to-SQL is done by BAP-SQL (2608.02876); token-efficient tabular formats by ONTO, JTON, Notation Matters, TABVERSE (2026). Revisit only with a data-system mechanism none of these cover.
+- **Date**: 2026-12-04
+
+### CXL or RDMA experiments on MacBook
+
+- **Failure type**: fundamental (hardware) — no CXL memory or RDMA NIC on a MacBook; disaggregated-memory DB work (REMOP, xTier, DDR-CXL indexing) needs server hardware. Same class as io_uring on macOS.
+- **Date**: 2026-12-04
 
 ## Archive
 
