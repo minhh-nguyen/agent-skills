@@ -16,6 +16,7 @@ Mode: **do** — produce the material. Teaching the learner with it happens in a
 | "Drill me to mastery", spaced review, final assessment                          | `[role: study.drill]`     |
 | A generic on-disk teaching workspace, invoked by name                           | `[role: study.workspace]` |
 | Review or debug lab code                                                        | `[role: code.tutor]`      |
+| A stand-alone mind map image (for Notion, a doc, chat)                          | `[role: util.mindmap]`    |
 
 If the user wants to be taught rather than handed material, say so and hand over; do not blend
 both jobs in one response.

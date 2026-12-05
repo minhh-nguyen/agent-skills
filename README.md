@@ -22,7 +22,7 @@ Routing a request means answering two questions: _which domain?_ and _learn or d
 | **study**    | `study.tutor` — teach a course topic from the lecture slides                | `study.lecture` — generate lessons + quiz banks; `study.workspace` — on-disk lesson workspace (manual only) |
 | **code**     | `code.tutor` — review the user's code, coach labs; never gives the solution | `code.build` — implement the requested change, clean and minimal; `code.minimal` — lazy mode, smallest change (opt-in) |
 | **research** | `research.mentor` — coach reading, critique, gaps, experiment design        | the pipeline below                                                                                          |
-| **util**     | —                                                                           | `util.audit`, `util.find-skills`                                                                            |
+| **util**     | —                                                                           | `util.audit`, `util.find-skills`, `util.mindmap` — outline → mind map PNG (Notion-ready)                   |
 
 The research **do** pipeline:
 
