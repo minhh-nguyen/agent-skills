@@ -5,7 +5,7 @@
 Outline format (three levels, nothing else is read):
 
     # Root title
-    ## Branch (p.6-17)
+    ## Branch
     - leaf
     - leaf
 

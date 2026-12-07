@@ -1,6 +1,6 @@
 # L1 Storage
 
-## Hierarchy (p.6-17)
+## Hierarchy
 
 - Registers → L1/L2/L3 → DRAM → disk
 - HW: caches · SW/OS: storage
@@ -9,14 +9,14 @@
 - Local memory faster than remote
 - Uses: persistence, memory extension, exchange
 
-## HDD (p.19-21)
+## HDD
 
 - Platters, tracks, cylinders, sectors
 - Seek + rotation + transfer
 - 2-10 ms · 100-200 IOPS
 - Sequential pays seek once
 
-## SSD (p.22-25)
+## SSD
 
 - Erase before write
 - FTL: mapping, GC, wear leveling
@@ -24,7 +24,7 @@
 - Needs many requests in flight
 - Controller: remap, cache, forced write
 
-## NVMe (p.26-30)
+## NVMe
 
 - AHCI: 1 queue × 32
 - NVMe: 64K queues × 64K
@@ -33,28 +33,28 @@
 - Under 10 µs · PCIe5 x4 ≈ 14 GB/s
 - Little: depth = IOPS × latency
 
-## Software cost (p.31-33)
+## Software cost
 
 - Syscall path ≈ device latency
 - POSIX sync · libaio · io_uring
 - SPDK: user space, no FS
 - Bypass OS = duplicate OS features
 
-## Beyond one device (p.35-39)
+## Beyond one device
 
 - NVMe-oF: RDMA/TCP, JBOF
 - CXL: coherent, memory expanders
 - ZNS: sequential zones, no GC
 - Computational storage, KV-SSD
 
-## File systems (p.40-53)
+## File systems
 
 - Disk mgmt, naming, security, durability
 - Boot block, superblock, bitmap, inodes
 - VFS over EXT, ZFS, NFS
 - Buffer cache in DRAM
 
-## Data formats (p.54-59)
+## Data formats
 
 - Serialize: text vs binary
 - CSV: no metadata, 10s of MB/s

@@ -11,14 +11,14 @@ command, look at the image once, place it.
 ## Workflow
 
 1. **Read the source first.** For a lecture, read the user's Markdown version of the deck and
-   cover the whole deck: one branch per part of the lecture, slide range in the branch name.
+   cover the whole deck: one branch per part of the lecture.
    Write only what the slides say.
 2. **Write the outline** to the scratchpad (never into this skill folder), in this format:
 
    ```markdown
    # Root title
 
-   ## Branch (p.6-17)
+   ## Branch
 
    - short leaf
    - short leaf
@@ -57,6 +57,7 @@ command, look at the image once, place it.
 
 ## Hard rules
 
+- Never write slide or page numbers (`p.6-17`) in a map: not in the root, branches or leaves.
 - Never put a Mermaid code block in Notion as the mind map: it shows raw code and wide maps are
   unreadable. Always the PNG.
 - Never write `$` in Notion text around the image (Notion reads `$…$` as math).
